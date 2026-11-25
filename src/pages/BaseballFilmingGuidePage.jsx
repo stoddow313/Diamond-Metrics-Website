@@ -3,8 +3,8 @@ import { Check, ChevronRight, Video } from "lucide-react";
 import { Link } from "react-router-dom";
 import MarketingLayout from "../components/MarketingLayout";
 import { getBlogPost } from "../data/blogPosts";
-import filmingBehindHomePlate from '../assets/blog/filming-behind-home-plate.png';
-import primarySetupDiagram from '../assets/blog/primary-behind-home-plate-setup.svg';
+import filmingCameraSetup from '../assets/blog/filming-camera-setup.jpg';
+import primarySetupDiagram from '../assets/blog/primary-behind-home-plate-setup.png';
 import secondCameraDiagram from '../assets/blog/optional-second-camera-setup.svg';
 
 const learn = [
@@ -98,11 +98,11 @@ export default function BaseballFilmingGuidePage() {
           
           <figure className="article-visual">
           <img
-            src={filmingBehindHomePlate}
-            alt="A stable camera behind home plate recording a baseball game"
+            src={filmingCameraSetup}
+            alt="A phone mounted behind home plate recording a baseball game"
           />
           <figcaption>
-            A stable behind-home-plate view keeps the pitcher, hitter, catcher, and plate in frame—the strongest all-purpose angle for game analysis.
+            A secure phone mount behind home plate helps keep the camera stable through a full game.
           </figcaption>
           </figure>
           
@@ -175,7 +175,7 @@ export default function BaseballFilmingGuidePage() {
                 alt="Diagram showing a stable primary camera setup behind home plate"
               />
               <figcaption>
-                Start with a stable behind-home-plate view. Keep the pitcher, hitter, catcher, and home plate in frame for the strongest all-purpose game footage.
+                Use the behind-home-plate view as the primary camera. A center-field or first-base-line view can add targeted context when available.
               </figcaption>
             </figure>
           </section>
@@ -394,3 +394,4 @@ export default function BaseballFilmingGuidePage() {
     </MarketingLayout>
   );
 }
+
