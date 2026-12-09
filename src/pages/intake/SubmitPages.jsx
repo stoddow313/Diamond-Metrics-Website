@@ -383,7 +383,7 @@ export function SubmitWizardPage() {
 }
 
 // Autosave state: a quiet tick when everything is saved.
-function SaveState({ saving, dirty }) {
+export function SaveState({ saving, dirty }) {
   const [Icon, label, color] = saving ? [LoaderCircle, 'Saving…', '#94a3b8'] : dirty ? [null, 'Unsaved', '#fbbf24'] : [Check, 'Saved', '#4ade80'];
   return (
     <Tooltip content="Your progress saves as you go — close the tab and pick up where you left off.">

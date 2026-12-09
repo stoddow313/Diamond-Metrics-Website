@@ -20,6 +20,7 @@ import { getObjectRange, localPathFor, storageMode } from './storage.js';
 import { newSlug } from './db.js';
 import { slugify } from './rosterLogic.js';
 import fs from 'node:fs';
+import { facilityGameRecord, rosterIdentityFromAthlete } from './facilityShared.js';
 
 const fail = (message, status = 400, extra = {}) => { throw Object.assign(new Error(message), { status, ...extra }); };
 const str = (v, max = 200) => String(v ?? '').trim().slice(0, max);
@@ -43,14 +44,18 @@ function groupBy(rows, key) {
   return m;
 }
 
-export function staffQueue(db, { stage = '', owner = '', q = '', includeTest = true } = {}) {
+export function staffQueue(db, { stage = '', owner = '', q = '', includeTest = true, facility = '', event = '', team = '', from = '', to = '' } = {}) {
   const subs = db.prepare(
     `SELECT s.*, a.first_name AS c_first, a.last_name AS c_last, a.email AS c_email, a.role AS c_role,
             a.email_verified_at AS c_verified, ad.name AS owner_name,
-            j.metric_release_status, j.game_record_status
+            j.metric_release_status, j.game_record_status,
+            f.name AS facility_name, f.slug AS facility_slug, fg.id AS facility_game_id, fg.event_id AS facility_event_id,
+            fg.home_team_id AS fg_home, fg.away_team_id AS fg_away
        FROM intake_submissions s JOIN customer_accounts a ON a.id = s.account_id
        LEFT JOIN admins ad ON ad.id = s.owner_id
        LEFT JOIN cmd_jobs j ON j.id = s.job_id
+       LEFT JOIN facilities f ON f.id = s.facility_id
+       LEFT JOIN facility_games fg ON fg.submission_id = s.id
       WHERE NOT (s.status = 'closed' AND s.close_reason = 'customer_discarded_draft')
       ORDER BY COALESCE(s.submitted_at, s.created_at) DESC`
   ).all();
@@ -96,27 +101,46 @@ export function staffQueue(db, { stage = '', owner = '', q = '', includeTest = t
       owner: s.owner_id ? { id: s.owner_id, name: s.owner_name } : null,
       last_activity_at: s.last_activity_at, next_action: s.next_action, due_at: s.due_at,
       payment_status: s.payment_status, job_id: s.job_id, flags,
+      facility: s.facility_id ? { id: s.facility_id, name: s.facility_name, slug: s.facility_slug } : null,
+      facility_game_id: s.facility_game_id || null, facility_event_id: s.facility_event_id || null,
+      team_ids: [s.team_id, s.fg_home, s.fg_away].filter(Boolean),
     };
   });
 
+  // Facility, event, team and date narrow everything, the stage counts included.
+  const scoped = rows.filter(r => {
+    if (facility && String(r.facility?.id) !== String(facility)) return false;
+    if (event && String(r.facility_event_id) !== String(event)) return false;
+    if (team && !r.team_ids.map(String).includes(String(team))) return false;
+    if (from && !(r.game_date && r.game_date >= from)) return false;
+    if (to && !(r.game_date && r.game_date <= to)) return false;
+    return true;
+  });
   const counts = Object.fromEntries([...QUEUE_STAGES.map(s => [s.key, 0]), ['draft', 0], ['mine', 0], ['unassigned', 0]]);
-  for (const r of rows) {
+  for (const r of scoped) {
     if (!includeTest && r.synthetic) continue;
     counts[r.stage] = (counts[r.stage] || 0) + 1;
   }
   const needle = q.trim().toLowerCase();
-  const filtered = rows.filter(r => {
+  const filtered = scoped.filter(r => {
     if (!includeTest && r.synthetic) return false;
     if (stage) { if (r.stage !== stage) return false; } else if (r.stage === 'draft') return false;
     if (owner === 'unassigned' && r.owner) return false;
     if (owner && owner !== 'unassigned' && String(r.owner?.id) !== String(owner)) return false;
+
     if (needle) {
       const hay = [r.public_id, r.submitter.name, r.submitter.email, r.team, r.opponent, r.event, ...r.athletes.names].join(' ').toLowerCase();
       if (!hay.includes(needle)) return false;
     }
     return true;
   });
-  return { rows: filtered, counts, stages: [...QUEUE_STAGES, { key: 'draft', label: 'Drafts (not submitted)' }] };
+  // The filter menus: every facility, and the chosen facility's events and teams.
+  const facilities = db.prepare("SELECT id, name, slug FROM facilities WHERE status != 'archived' ORDER BY name").all();
+  const scopeLists = facility ? {
+    events: db.prepare('SELECT id, name, start_date FROM facility_events WHERE facility_id = ? ORDER BY start_date DESC, id DESC').all(Number(facility)),
+    teams: db.prepare('SELECT t.id, t.name, t.age_group FROM facility_teams ft JOIN teams t ON t.id = ft.team_id WHERE ft.facility_id = ? ORDER BY t.name').all(Number(facility)),
+  } : { events: [], teams: [] };
+  return { rows: filtered, counts, stages: [...QUEUE_STAGES, { key: 'draft', label: 'Drafts (not submitted)' }], facilities, ...scopeLists };
 }
 
 // ── The record ───────────────────────────────────────────────────────────
@@ -202,6 +226,7 @@ export function staffRecord(db, subId) {
     ).all(sub.id, sub.account_id, sub.account_id),
     owners: db.prepare('SELECT id, name, email, role FROM admins WHERE active = 1 ORDER BY name').all(),
     checks: readinessForJob(db, sub, files, athletes),
+    facility: facilityGameRecord(db, sub),
   };
 }
 
@@ -372,6 +397,8 @@ export function resolveAthlete(db, sub, athleteId, body = {}, actor) {
       ).run(account.id, playerId, athlete.relationship, actor.id, sub.id);
     }
     if (playerId && job && action !== 'guest') addParticipant(db, job, playerId, athlete.jersey, sub, actor);
+    // A facility roster player: the facility's roster learns the same identity.
+    if (playerId && ['link', 'new_player'].includes(action)) rosterIdentityFromAthlete(db, athlete, playerId, actor.id);
     staffEvent(db, sub, actor, `identity_${resolution}`, message, { athlete_id: athlete.id, player_id: playerId, candidates: snapshot, note });
     // Identity resolved → ready for the job (unless something else is open).
     const open = db.prepare("SELECT COUNT(*) n FROM intake_athletes WHERE submission_id = ? AND resolution IN ('pending', 'deferred')").get(sub.id).n;

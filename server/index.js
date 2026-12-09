@@ -30,8 +30,10 @@ import { mountCommandOpsRoutes } from './commandOpsRoutes.js';
 import { mountScorebookRoutes } from './scorebookRoutes.js';
 import { mountGamePairingRoutes } from './gamePairingRoutes.js';
 import { mountTournamentLinkRoutes } from './tournamentLinkRoutes.js';
-import { upsertStaffInvite as upsertInvite, accessList } from './staffAccess.js';
+import { upsertStaffInvite as upsertInvite, accessList, mountStaffInviteRoutes } from './staffAccess.js';
 import { mountEventRoutes } from './eventRoutes.js';
+import { mountFacilityRoutes } from './facilityRoutes.js';
+import { mountFacilityCommandRoutes } from './facilityCommandRoutes.js';
 import { mountGiveawayRoutes } from './giveawayRoutes.js';
 import { parseDays } from './eventLogic.js';
 import { mountLiveRoutes } from './liveRoutes.js';
@@ -79,7 +81,7 @@ const principals = makePrincipals(db);
 const {
   requireAdmin, currentUser, requireInternal, requireInternalRole,
   createPlayerSession, playerFromToken, requirePlayer,
-  createStaffSession, staffFromToken, requireStaff,
+  staffFromToken, requireStaff,
 } = principals;
 
 // Permission rule (requirements §2): assignment-scoped access, enforced at
@@ -1010,40 +1012,8 @@ for (const kind of ['team', 'tournament']) {
   });
 }
 
-// Public: staff claim (mirrors the player claim flow).
-app.get('/api/staff-invites/:token', (req, res) => {
-  const invite = db.prepare('SELECT * FROM staff_invites WHERE token = ?').get(req.params.token);
-  if (!invite) return res.status(404).json({ error: 'Invite not found' });
-  const teams = db.prepare('SELECT t.name FROM team_users tu JOIN teams t ON t.id = tu.team_id WHERE tu.email = ?').all(invite.email).map(r => r.name);
-  const tournaments = db.prepare('SELECT tr.name FROM tournament_users tu JOIN tournaments tr ON tr.id = tu.tournament_id WHERE tu.email = ?').all(invite.email).map(r => r.name);
-  const events = db.prepare('SELECT e.name FROM event_users eu JOIN signup_events e ON e.id = eu.event_id WHERE eu.email = ?').all(invite.email).map(r => r.name);
-  res.json({
-    email: invite.email,
-    claimed: !!invite.claimed_at,
-    expired: db.prepare(`SELECT 1 FROM staff_invites WHERE token = ? AND expires_at <= datetime('now')`).get(req.params.token) != null,
-    teams, tournaments, events,
-  });
-});
-
-app.post('/api/staff-invites/:token/claim', (req, res) => {
-  const invite = db.prepare(`SELECT * FROM staff_invites WHERE token = ? AND expires_at > datetime('now')`).get(req.params.token);
-  if (!invite) return res.status(404).json({ error: 'This invite link is invalid or has expired' });
-  if (invite.claimed_at) return res.status(409).json({ error: 'This invite has already been claimed' });
-
-  const name = String((req.body || {}).name || '').trim();
-  const password = String((req.body || {}).password || '');
-  if (!name) return res.status(400).json({ error: 'Name is required' });
-  if (password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters' });
-  if (db.prepare('SELECT 1 FROM staff_users WHERE email = ?').get(invite.email)) {
-    return res.status(409).json({ error: 'An account with this email already exists — sign in instead' });
-  }
-
-  const info = db.prepare('INSERT INTO staff_users (email, name, password_hash) VALUES (?, ?, ?)')
-    .run(invite.email, name, hashPassword(password));
-  db.prepare(`UPDATE staff_invites SET claimed_at = datetime('now') WHERE token = ?`).run(invite.token);
-  const token = createStaffSession(info.lastInsertRowid);
-  res.status(201).json({ token, admin: { email: invite.email, name, role: 'staff' } });
-});
+// Public: staff claim (mirrors the player claim flow) — server/staffAccess.js.
+mountStaffInviteRoutes(app, { db, principals });
 
 // Staff reads — assignment-scoped, limited fields (requirements §2 rule:
 // roster access does not expose the full player profile).
@@ -1064,7 +1034,14 @@ app.get('/api/staff/overview', requireStaff, (req, res) => {
      FROM event_users eu JOIN signup_events e ON e.id = eu.event_id
      WHERE eu.email = ? AND e.status != 'archived' ORDER BY e.created_at DESC`
   ).all(req.staff.email).map(e => ({ ...e, days: parseDays(e.days) }));
-  res.json({ staff: { email: req.staff.email, name: req.staff.name }, teams, tournaments, events });
+  // Facility upload workspaces this login belongs to (server/facilityRoutes.js).
+  const facilities = db.prepare(
+    `SELECT f.id, f.slug, f.name, f.status, fu.role,
+            (SELECT COUNT(*) FROM facility_teams WHERE facility_id = f.id) AS teams
+     FROM facility_users fu JOIN facilities f ON f.id = fu.facility_id
+     WHERE fu.email = ? AND f.status != 'archived' ORDER BY f.name`
+  ).all(req.staff.email);
+  res.json({ staff: { email: req.staff.email, name: req.staff.name }, teams, tournaments, events, facilities });
 });
 
 app.get('/api/staff/teams/:id', requireStaff, (req, res) => {
@@ -1459,6 +1436,10 @@ mountTournamentLinkRoutes(app, { db, requireInternal });
 // until DM_INTAKE_ENABLED=1 (legal wording and email are launch blockers).
 mountIntakeCommandRoutes(app, { db, requireInternal, requireInternalRole, createJob });
 mountTeamRoutes(app, { db, requireInternalRole });
+// Facility upload workspaces (docs/COMMAND_OPS.md §3.26): invite-only, so they
+// are mounted whether or not self-serve intake is switched on.
+mountFacilityRoutes(app, { db, principals });
+mountFacilityCommandRoutes(app, { db, requireInternal, requireInternalRole });
 mountIntakeConfigRoute(app);
 if (intakeEnabled()) {
   const { requireSubmitter } = makeSubmitterGuard(db, principals);

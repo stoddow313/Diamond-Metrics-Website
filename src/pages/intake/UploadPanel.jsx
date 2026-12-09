@@ -6,8 +6,7 @@
 // before the server has actually checked the file.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../../lib/api';
-import { uploadIntakeFile } from '../../lib/mediaUpload';
+import { uploadIntakeFile, intakeUploadRoutes } from '../../lib/mediaUpload';
 import { fmtBytes, fmtElapsed } from '../../lib/intake';
 import { Select, TextInput, GhostButton, PrimaryButton } from '../../components/admin/ui';
 import { InfoTip, Tooltip } from '../../components/Tooltip';
@@ -18,6 +17,7 @@ const SUPPORTING = [
   { kind: 'scorecard', help: 'A scorebook or GameChanger export helps us check the game record.' },
   { kind: 'roster', help: 'Coaches: a roster can stand in for listing every athlete.' },
 ];
+const ALL_SUPPORTING = SUPPORTING.map(s => s.kind);
 const VIDEO_HINT = 'Upload the original file from the camera or phone, one file per camera angle. Big files go up in parts — if your connection drops, choose the same file again and it picks up where it stopped.';
 const CHECKING = ['uploaded', 'processing'];
 const UNFINISHED = ['uploading', 'paused'];
@@ -35,7 +35,11 @@ function defaultView(files, packageKey) {
   return 'other';
 }
 
-export default function UploadPanel({ publicId, config, sub, onRefresh, onBusyChange }) {
+// `routes` (default: this submission's intake routes) lets a facility game
+// reuse the panel; `supportingKinds` narrows the optional files offered;
+// `duplicateLink` turns "already on submission X" into a link, or nothing.
+export default function UploadPanel({ publicId, routes: routesProp, config, sub, onRefresh, onBusyChange, supportingKinds = ALL_SUPPORTING, duplicateLink = pid => `/submissions/${pid}` }) {
+  const routes = useMemo(() => routesProp || intakeUploadRoutes(publicId), [routesProp, publicId]);
   const [transfers, setTransfers] = useState({});   // local key → transfer state
   const [notice, setNotice] = useState(null);
   const [view, setView] = useState(() => defaultView(sub.files, sub.package?.key));
@@ -78,7 +82,7 @@ export default function UploadPanel({ publicId, config, sub, onRefresh, onBusyCh
       [key]: { key, name: file.name, size: file.size, kind, view: cameraView, label: fileLabel, phase: 'checking', pct: 0, startedAt: Date.now(), error: null, fileId: all[key]?.fileId ?? null },
     }));
     try {
-      const r = await uploadIntakeFile(publicId, file, {
+      const r = await uploadIntakeFile(routes, file, {
         kind, cameraView, label: fileLabel, spec: specs[kind],
         onRegistered: (row, { resumed }) => { patch(key, { fileId: row.id, phase: 'uploading', resumed }); onRefresh(); },
         onProgress: p => patch(key, { pct: p.pct, part: p.part, totalParts: p.totalParts }),
@@ -127,7 +131,7 @@ export default function UploadPanel({ publicId, config, sub, onRefresh, onBusyCh
 
   async function remove(f) {
     if (!window.confirm(`Remove “${f.original_name}” from this submission? The uploaded copy is deleted.`)) return;
-    try { await api.intakeRemoveFile(f.id); await onRefresh(); }
+    try { await routes.remove(f.id); await onRefresh(); }
     catch (err) { setNotice({ text: err.message, tone: 'error' }); }
   }
 
@@ -150,7 +154,7 @@ export default function UploadPanel({ publicId, config, sub, onRefresh, onBusyCh
       {notice && (
         <Banner tone={notice.tone || 'info'}>
           {notice.text}
-          {notice.elsewhere && <> <Link to={`/submissions/${notice.elsewhere}`} className="font-bold underline">Open {notice.elsewhere}</Link></>}
+          {notice.elsewhere && duplicateLink?.(notice.elsewhere) && <> <Link to={duplicateLink(notice.elsewhere)} className="font-bold underline">Open {notice.elsewhere}</Link></>}
         </Banner>
       )}
       <Issues issues={sub.capture_notes || []} className="" />
@@ -185,7 +189,7 @@ export default function UploadPanel({ publicId, config, sub, onRefresh, onBusyCh
       <Card className="p-5">
         <SectionTitle hint="Optional — each one helps us check or enrich the analysis.">Supporting files</SectionTitle>
         <div className="flex flex-col gap-3">
-          {SUPPORTING.map(s => (
+          {SUPPORTING.filter(s => supportingKinds.includes(s.kind)).map(s => (
             <div key={s.kind}>
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <p className="text-sm font-bold text-white flex items-center gap-1.5 min-w-0">
