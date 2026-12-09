@@ -1240,6 +1240,62 @@ An entry the API refuses is not stored anywhere, and request logs don't keep
 what was typed. The page only works once the API is deployed with the route:
 after a merge, deploy Render too (§1).
 
+### 3.26 Facility workspaces (Command → Facilities, `/facility/{slug}`)
+
+A facility workspace is a shared place for a club or facility (GMB first) to
+enter its games: its people, teams, rosters, events and each game's lineups and
+video. Nothing is GMB-specific; every facility gets its own address. Code:
+`server/facilityLogic.js`, `facilityService.js`, `facilityRoutes.js`,
+`facilityCommandRoutes.js`, `src/pages/facility/`,
+`src/pages/command/FacilitiesPages.jsx`. It does not depend on
+`DM_INTAKE_ENABLED`.
+
+**Setting one up (Command → Facilities → New facility,** admin or
+fulfillment): name, address (`/facility/gmb`), billing (**agreement**: games
+need no payment; **per game**: games arrive marked "payment unconfirmed" for
+Command to settle; the workspace has no checkout), package, contact. Then:
+- **Teams & identity:** link an existing team (its active roster is copied in,
+  already confirmed) or create one.
+- **People:** add each person's email and copy the invite link to them;
+  **no email is sent**. Facility admins can add and remove people too; members
+  can edit everything else. **New link** makes a password-reset link and signs
+  them out everywhere. **Remove** ends their access at once; the games they
+  entered stay, with their name on them.
+- **Settings:** **Paused** leaves the workspace readable but unchangeable;
+  **Archived** closes it to the facility.
+
+**What the facility does:** add players (one at a time or by pasting a list),
+create events, and start a game per matchup: details, both lineups (batting
+order, bench, guests, positions, pitchers with the inning each entered; blank
+means unknown), the GameChanger link as reference, video (resumable, with a
+camera label) and an optional scorecard. The submitter accepts the footage
+terms per game. Each game keeps the lineup it was saved with; later roster edits
+never change it. Edits save as they go; two people editing one game get a
+"someone else changed this" notice instead of overwriting each other.
+
+**What Command does:**
+- Submitted games appear in the **Intake queue** with the facility's chip;
+  filter by facility, then event, team and dates. **Draft** there means the
+  facility is still filling the game in. The record page shows the game panel
+  (event, who entered it, both lineups and pitchers) and a **Remaining → guests**
+  button per side.
+- Once a Command job is linked to a game, the facility can no longer edit it;
+  staff still can.
+- **Identity:** nothing is matched by name automatically. On **Teams &
+  identity**, open a team and for each player link a suggested match, link a
+  player number, or create a new private player (a reason is required when
+  there are possible matches). A confirmation fills in every game and intake
+  record that player is on; linking an athlete on an intake record confirms the
+  roster row too. Profiles still change only through the job's normal release.
+- **Events:** link a facility event to a tournament. **History:** attach older
+  jobs or submissions to the facility by hand.
+
+Other customers can't see a facility's records; a facility user who opens
+another facility's address gets "This workspace isn't available".
+GameChanger import, play-by-play, automatic matching, roster file import and
+reminder emails are not built. The footage terms are still the draft wording
+(§3.17). After a merge, deploy Render too (§1).
+
 ---
 
 ## 4. Backups and restore

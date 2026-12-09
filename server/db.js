@@ -1525,6 +1525,193 @@ db.exec(`
     VALUES (1, '2026-11-06T14:00:00.000Z', '2026-11-08T07:00:00.000Z', '2026-11-11');
 `);
 
+// ═══ Facility upload workspaces (server/facilityLogic.js; docs/COMMAND_OPS.md §3.26) ═══
+// A facility is a portal over one organization: its named users, the team
+// profiles it manages (each with its own roster), its events and one game
+// record per game. Every game is an intake submission underneath, so uploads,
+// consent and Will's review are the existing ones. Nothing here is specific to
+// one facility: GMB is configured in Command like any other.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS facilities (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    organization_id INTEGER NOT NULL UNIQUE REFERENCES organizations(id),
+    slug            TEXT NOT NULL UNIQUE,                    -- the portal address: /facility/{slug}
+    name            TEXT NOT NULL,
+    contact_name    TEXT NOT NULL DEFAULT '',
+    contact_email   TEXT NOT NULL DEFAULT '',
+    contact_phone   TEXT NOT NULL DEFAULT '',
+    package_key     TEXT NOT NULL DEFAULT 'rookie',          -- what each game is analyzed as
+    billing         TEXT NOT NULL DEFAULT 'agreement',       -- agreement (no per-game payment) | per_game
+    status          TEXT NOT NULL DEFAULT 'active',          -- active | paused (read-only) | archived
+    notes           TEXT NOT NULL DEFAULT '',                -- internal only
+    created_by      INTEGER REFERENCES admins(id),
+    created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at      TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  -- Named portal users, keyed by email like team_users / event_users: a staff
+  -- login (invite-claimed) whose email is listed here may open the portal.
+  -- Removing the row revokes access at once and deletes no facility data.
+  CREATE TABLE IF NOT EXISTS facility_users (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    facility_id   INTEGER NOT NULL REFERENCES facilities(id) ON DELETE CASCADE,
+    email         TEXT NOT NULL,
+    role          TEXT NOT NULL DEFAULT 'member',            -- admin (manages users) | member
+    added_by_kind TEXT NOT NULL DEFAULT 'internal',          -- internal | facility
+    added_by_id   INTEGER,
+    created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (facility_id, email)
+  );
+
+  -- The team profiles a facility manages: explicit links to canonical teams.
+  CREATE TABLE IF NOT EXISTS facility_teams (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    facility_id INTEGER NOT NULL REFERENCES facilities(id) ON DELETE CASCADE,
+    team_id     INTEGER NOT NULL REFERENCES teams(id),
+    added_by    INTEGER REFERENCES admins(id),
+    created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (facility_id, team_id)
+  );
+
+  -- Each team's roster as the facility keeps it. Names and numbers are the
+  -- facility's word until staff confirm an identity (player_id, confirmed_by);
+  -- rows are marked removed, never deleted, so past games still resolve.
+  CREATE TABLE IF NOT EXISTS facility_roster (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    facility_id     INTEGER NOT NULL REFERENCES facilities(id) ON DELETE CASCADE,
+    team_id         INTEGER NOT NULL REFERENCES teams(id),
+    first_name      TEXT NOT NULL,
+    last_name       TEXT NOT NULL,
+    jersey          TEXT NOT NULL DEFAULT '',
+    positions       TEXT NOT NULL DEFAULT '',
+    bats            TEXT NOT NULL DEFAULT '',
+    throws          TEXT NOT NULL DEFAULT '',
+    grad_year       INTEGER,
+    player_id       INTEGER REFERENCES players(id),
+    membership_id   INTEGER REFERENCES roster_memberships(id),
+    confirmed_by    INTEGER REFERENCES admins(id),           -- NULL with a player_id: copied from the canonical roster
+    confirmed_at    TEXT,
+    status          TEXT NOT NULL DEFAULT 'active',          -- active | removed
+    created_by_kind TEXT NOT NULL DEFAULT 'facility',        -- facility | internal | system
+    created_by_id   INTEGER,
+    created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at      TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_facility_roster_team ON facility_roster(facility_id, team_id, status);
+
+  CREATE TABLE IF NOT EXISTS facility_events (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    facility_id     INTEGER NOT NULL REFERENCES facilities(id) ON DELETE CASCADE,
+    name            TEXT NOT NULL,
+    start_date      TEXT,
+    end_date        TEXT,
+    location        TEXT NOT NULL DEFAULT '',
+    tournament_id   INTEGER REFERENCES tournaments(id),      -- set by staff: the canonical event record
+    status          TEXT NOT NULL DEFAULT 'active',          -- active | archived
+    created_by_kind TEXT NOT NULL DEFAULT 'facility',
+    created_by_id   INTEGER,
+    created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at      TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE TABLE IF NOT EXISTS facility_event_teams (
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    event_id INTEGER NOT NULL REFERENCES facility_events(id) ON DELETE CASCADE,
+    team_id  INTEGER NOT NULL REFERENCES teams(id),
+    division TEXT NOT NULL DEFAULT '',
+    UNIQUE (event_id, team_id)
+  );
+
+  -- One row per game. submission_id is the game's Command intake record: its
+  -- files, consent, status and review all live there.
+  CREATE TABLE IF NOT EXISTS facility_games (
+    id                    INTEGER PRIMARY KEY AUTOINCREMENT,
+    facility_id           INTEGER NOT NULL REFERENCES facilities(id),
+    event_id              INTEGER REFERENCES facility_events(id),
+    submission_id         INTEGER NOT NULL UNIQUE REFERENCES intake_submissions(id),
+    game_date             TEXT,
+    start_time            TEXT NOT NULL DEFAULT '',
+    division              TEXT NOT NULL DEFAULT '',
+    field                 TEXT NOT NULL DEFAULT '',
+    game_number           TEXT NOT NULL DEFAULT '',
+    location              TEXT NOT NULL DEFAULT '',
+    home_team_id          INTEGER REFERENCES teams(id),      -- a facility team, or NULL with home_label
+    home_label            TEXT NOT NULL DEFAULT '',
+    away_team_id          INTEGER REFERENCES teams(id),
+    away_label            TEXT NOT NULL DEFAULT '',
+    home_score            INTEGER,
+    away_score            INTEGER,
+    coverage              TEXT NOT NULL DEFAULT 'full',      -- full | clips
+    gamechanger_url       TEXT NOT NULL DEFAULT '',          -- kept as a reference; never fetched
+    gamechanger_note      TEXT NOT NULL DEFAULT '',
+    notes                 TEXT NOT NULL DEFAULT '',
+    created_by_account_id INTEGER REFERENCES customer_accounts(id),
+    created_by_name       TEXT NOT NULL DEFAULT '',
+    updated_by_kind       TEXT NOT NULL DEFAULT 'facility',
+    updated_by_name       TEXT NOT NULL DEFAULT '',
+    created_at            TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at            TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_facility_games ON facility_games(facility_id, event_id, game_date);
+
+  -- The game's own snapshot of who played for each side, the batting order,
+  -- positions and pitchers. Copied from the roster when saved, so a later
+  -- roster edit never rewrites an earlier game.
+  CREATE TABLE IF NOT EXISTS facility_game_players (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    game_id        INTEGER NOT NULL REFERENCES facility_games(id) ON DELETE CASCADE,
+    side           TEXT NOT NULL,                            -- home | away
+    team_id        INTEGER REFERENCES teams(id),
+    roster_id      INTEGER REFERENCES facility_roster(id),
+    player_id      INTEGER REFERENCES players(id),
+    first_name     TEXT NOT NULL DEFAULT '',
+    last_name      TEXT NOT NULL DEFAULT '',
+    jersey         TEXT NOT NULL DEFAULT '',
+    is_guest       INTEGER NOT NULL DEFAULT 0,
+    batting_order  INTEGER,                                  -- NULL: played but did not bat
+    position       TEXT NOT NULL DEFAULT '',
+    pitch_order    INTEGER,                                  -- 1 = starting pitcher
+    entered_inning INTEGER,                                  -- relief pitchers; NULL when unknown
+    sort           INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE INDEX IF NOT EXISTS idx_facility_game_players ON facility_game_players(game_id, side);
+
+  -- Known history staff attach by hand (never by a matching name).
+  CREATE TABLE IF NOT EXISTS facility_history_links (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    facility_id INTEGER NOT NULL REFERENCES facilities(id) ON DELETE CASCADE,
+    job_id      INTEGER NOT NULL REFERENCES cmd_jobs(id),
+    event_id    INTEGER REFERENCES facility_events(id),
+    note        TEXT NOT NULL DEFAULT '',
+    linked_by   INTEGER REFERENCES admins(id),
+    created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (facility_id, job_id)
+  );
+
+  -- Who did what in the workspace (users, rosters, events, games).
+  CREATE TABLE IF NOT EXISTS facility_activity (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    facility_id INTEGER NOT NULL REFERENCES facilities(id) ON DELETE CASCADE,
+    game_id     INTEGER,
+    actor_kind  TEXT NOT NULL,                               -- facility | internal | system
+    actor_id    INTEGER,
+    actor_name  TEXT NOT NULL DEFAULT '',
+    action      TEXT NOT NULL,
+    message     TEXT NOT NULL DEFAULT '',
+    created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_facility_activity ON facility_activity(facility_id, id);
+`);
+// A facility game's intake record knows its facility (the queue filter), and
+// each athlete on it knows the roster row and side it came from, so a staff
+// identity decision flows back to the facility roster and vice versa.
+addColumnIfMissing('intake_submissions', 'facility_id', 'facility_id INTEGER REFERENCES facilities(id)');
+addColumnIfMissing('intake_athletes', 'facility_roster_id', 'facility_roster_id INTEGER REFERENCES facility_roster(id)');
+addColumnIfMissing('intake_athletes', 'facility_key', "facility_key TEXT NOT NULL DEFAULT ''");
+addColumnIfMissing('intake_athletes', 'team_id', 'team_id INTEGER REFERENCES teams(id)');
+// A reset invite replaces an existing staff login's password (a facility user
+// who lost theirs); a plain invite creates the login.
+addColumnIfMissing('staff_invites', 'reset', 'reset INTEGER NOT NULL DEFAULT 0');
+
 // ── Seed Command reference data (idempotent; active flags follow code) ──
 {
   const insSport = db.prepare('INSERT OR IGNORE INTO sports (key, name) VALUES (?, ?)');

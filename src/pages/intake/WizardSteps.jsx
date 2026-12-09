@@ -332,19 +332,23 @@ export function FootageStep({ form, update }) {
 }
 
 // ── Filming guide and footage terms (§4 step 4, §7) ──────────────────────
-export function TermsStep({ publicId, sub, form, config, onAccepted }) {
+// A facility game passes `role`, `loadTerms` and `acceptTerms` (resolving to
+// what `onAccepted` expects) instead of a wizard form.
+export function TermsStep({ publicId, sub, form, config, onAccepted, role = form?.role, loadTerms, acceptTerms }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [ack, setAck] = useState({ guide: false, attest: false, retention: false, contact: true, uses: {}, restrictions: '' });
-  const accepted = sub.rights?.action === 'grant' && sub.rights.role === form.role;
-  const roleChanged = sub.rights?.action === 'grant' && sub.rights.role !== form.role;
+  const accepted = sub.rights?.action === 'grant' && sub.rights.role === role;
+  const roleChanged = sub.rights?.action === 'grant' && sub.rights.role !== role;
+  const packageKey = form?.service?.package_key;
 
   useEffect(() => {
     let live = true;
-    api.intakeTerms(publicId).then(r => { if (live) setData(r); }).catch(err => live && setError(err.message));
+    (loadTerms ? loadTerms() : api.intakeTerms(publicId)).then(r => { if (live) setData(r); }).catch(err => live && setError(err.message));
     return () => { live = false; };
-  }, [publicId, form.role, form.service.package_key]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [publicId, role, packageKey]);
 
   if (!data) return <><ErrorNote>{error}</ErrorNote>{!error && <p style={muted}>Loading the guide and terms…</p>}</>;
   const { terms, guide } = data;
@@ -353,11 +357,11 @@ export function TermsStep({ publicId, sub, form, config, onAccepted }) {
   async function accept() {
     setError(''); setBusy(true);
     try {
-      const { submission } = await api.intakeAcceptRights(publicId, {
+      const body = {
         attest: ack.attest, guide_ack: ack.guide, retention_ack: ack.retention, contact_permission: ack.contact,
         uses: Object.fromEntries(terms.uses.map(u => [u.key, !!ack.uses[u.key]])), restrictions: ack.restrictions,
-      });
-      onAccepted(submission);
+      };
+      onAccepted(acceptTerms ? await acceptTerms(body) : (await api.intakeAcceptRights(publicId, body)).submission);
     } catch (err) { setError(err.message); }
     finally { setBusy(false); }
   }

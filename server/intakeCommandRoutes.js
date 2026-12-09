@@ -26,6 +26,8 @@ export function mountIntakeCommandRoutes(app, { db, requireInternal, requireInte
     res.json(staffQueue(db, {
       stage: String(req.query.stage || ''), owner: String(req.query.owner || ''), q: String(req.query.q || ''),
       includeTest: req.query.include_test !== '0',
+      facility: String(req.query.facility || ''), event: String(req.query.event || ''), team: String(req.query.team || ''),
+      from: String(req.query.from || ''), to: String(req.query.to || ''),
     }));
   }));
 
@@ -48,6 +50,18 @@ export function mountIntakeCommandRoutes(app, { db, requireInternal, requireInte
 
   app.post('/api/command/intake/:id/escalate', canAct, respond((req, res) => {
     escalate(db, loadSubmission(db, req.params.id), req.internal, req.body?.note);
+    res.json(record(req.params.id));
+  }));
+
+  // A facility game names the other team's players too: when nobody on the
+  // list needs a profile, one click makes every remaining one a guest.
+  app.post('/api/command/intake/:id/athletes/guests', canAct, respond((req, res) => {
+    const sub = loadSubmission(db, req.params.id);
+    // Optionally one side of a facility game ('home' | 'away').
+    const side = ['home', 'away'].includes(req.body?.side) ? req.body.side : null;
+    const open = db.prepare("SELECT id, facility_key FROM intake_athletes WHERE submission_id = ? AND resolution IN ('pending', 'deferred')").all(sub.id)
+      .filter(a => !side || String(a.facility_key).startsWith(`${side}:`));
+    for (const a of open) resolveAthlete(db, loadSubmission(db, sub.id), a.id, { action: 'guest' }, req.internal);
     res.json(record(req.params.id));
   }));
 

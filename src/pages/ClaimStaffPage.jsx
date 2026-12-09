@@ -17,7 +17,7 @@ export default function ClaimStaffPage() {
 
   useEffect(() => {
     api.staffInviteInfo(token)
-      .then(setInfo)
+      .then(i => { setInfo(i); if (i.reset) setName(i.name || ''); })
       .catch(() => setLookupError('This invite link is invalid. Ask Diamond Metrics for a new one.'));
   }, [token]);
 
@@ -32,7 +32,8 @@ export default function ClaimStaffPage() {
     try {
       const { token: session } = await api.claimStaffInvite(token, name, password);
       setToken(session);
-      window.location.href = '/staff';
+      // A facility user lands in their workspace.
+      window.location.href = info.facilities?.length === 1 ? `/facility/${info.facilities[0].slug}` : '/staff';
     } catch (err) {
       setError(err.message);
       setBusy(false);
@@ -41,7 +42,7 @@ export default function ClaimStaffPage() {
 
   const inputClass = 'w-full px-4 py-3 rounded-xl border text-white text-sm outline-none focus:border-sky-400';
   const inputStyle = { backgroundColor: 'rgba(30, 41, 59, 0.95)', borderColor: '#334155' };
-  const assignments = info ? [...(info.teams || []), ...(info.tournaments || []), ...(info.events || [])] : [];
+  const assignments = info ? [...(info.facilities || []).map(f => f.name), ...(info.teams || []), ...(info.tournaments || []), ...(info.events || [])] : [];
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4" style={{ background: 'linear-gradient(180deg, #06122b 0%, #081a3d 100%)' }}>
@@ -55,17 +56,17 @@ export default function ClaimStaffPage() {
             <p className="text-sm text-center" style={{ color: '#94a3b8' }}>Checking your invite…</p>
           ) : info.claimed ? (
             <div className="text-center">
-              <h2 className="text-xl font-bold text-white mb-2">Already claimed</h2>
+              <h2 className="text-xl font-bold text-white mb-2">{info.reset ? 'Link already used' : 'Already claimed'}</h2>
               <Link to="/login" className="font-bold hover:underline" style={{ color: '#38bdf8' }}>Sign in instead</Link>
             </div>
           ) : info.expired ? (
             <div className="text-center">
-              <h2 className="text-xl font-bold text-white mb-2">Invite expired</h2>
+              <h2 className="text-xl font-bold text-white mb-2">{info.reset ? 'Link expired' : 'Invite expired'}</h2>
               <p className="text-sm" style={{ color: '#94a3b8' }}>Ask Diamond Metrics to send a fresh invite link.</p>
             </div>
           ) : (
             <>
-              <h2 className="text-2xl font-bold text-white mb-1">Set up your staff account</h2>
+              <h2 className="text-2xl font-bold text-white mb-1">{info.reset ? 'Set a new password' : info.facilities?.length ? 'Create your login' : 'Set up your staff account'}</h2>
               <p className="text-sm mb-2" style={{ color: '#94a3b8' }}>
                 For <b className="text-white">{info.email}</b>
               </p>
@@ -98,7 +99,7 @@ export default function ClaimStaffPage() {
                 <button type="submit" disabled={busy}
                   className="w-full py-3 rounded-xl font-bold text-sm cursor-pointer transition-transform hover:-translate-y-0.5 disabled:opacity-60"
                   style={{ backgroundColor: '#38bdf8', color: '#0f172a' }}>
-                  {busy ? 'Creating account…' : 'Create account'}
+                  {busy ? 'Saving…' : info.reset ? 'Save password' : 'Create account'}
                 </button>
               </form>
             </>

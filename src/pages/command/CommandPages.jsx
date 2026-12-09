@@ -293,6 +293,7 @@ export function CommandLayout() {
             {/* When the links do not fit they wrap to a second row rather than overlapping the account or pushing the page sideways. */}
             <nav className="hidden md:flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-bold whitespace-nowrap">
               <Link to="/command/intake" className="hover:underline" style={{ color: '#cfe8ff' }}>Intake</Link>
+              <Link to="/command/facilities" className="hover:underline" style={{ color: '#cfe8ff' }}>Facilities</Link>
               <Link to="/command/tournament-orders" className="hover:underline" style={{ color: '#cfe8ff' }}>Tournament orders</Link>
               <Link to="/command/events" className="hover:underline" style={{ color: '#cfe8ff' }}>Events</Link>
               <Link to="/command" className="hover:underline" style={{ color: '#cfe8ff' }}>Production Queue</Link>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, Outlet, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, Outlet, useNavigate, useParams } from 'react-router-dom';
+import { FacilityCards } from '../facility/FacilityPages';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../lib/api';
 import EventDesk from '../command/EventDesk';
@@ -61,6 +62,9 @@ export function StaffHomePage() {
 
   if (error) return <p style={{ color: '#f87171' }}>{error}</p>;
   if (!data) return <p style={{ color: '#94a3b8' }}>Loading…</p>;
+  // A facility user with nothing else assigned goes straight to the workspace.
+  const facilityOnly = data.facilities?.length === 1 && !data.teams.length && !data.tournaments.length && !data.events?.length;
+  if (facilityOnly) return <Navigate to={`/facility/${data.facilities[0].slug}`} replace />;
 
   return (
     <div>
@@ -68,6 +72,8 @@ export function StaffHomePage() {
       <p className="text-sm mb-6" style={{ color: '#94a3b8' }}>
         Access assigned by Diamond Metrics. Performance analytics are on the way — rosters and schedules are live now.
       </p>
+
+      <FacilityCards facilities={data.facilities} />
 
       {data.events?.length > 0 && (
         <section className="rounded-2xl border p-6 mb-6" style={cardStyle} data-testid="staff-events">
