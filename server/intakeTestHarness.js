@@ -25,6 +25,7 @@ export async function startIntakeApp() {
   const { mountTournamentOrderCommandRoutes } = await import('./tournamentOrderCommandRoutes.js');
   const { mountTournamentAdminRoutes } = await import('./tournamentAdminRoutes.js');
   const { mountEventRoutes } = await import('./eventRoutes.js');
+  const { mountContactRoutes } = await import('./contactRoutes.js');
   const { mountGiveawayRoutes } = await import('./giveawayRoutes.js');
 
   const app = express();
@@ -49,6 +50,7 @@ export async function startIntakeApp() {
   mountTournamentOrderCommandRoutes(app, { db, requireInternal, requireInternalRole });
   mountTournamentAdminRoutes(app, { db, requireAdmin: principals.requireAdmin });
   mountEventRoutes(app, { db, principals });
+  mountContactRoutes(app);
   mountGiveawayRoutes(app, { db, requireInternalRole: principals.requireInternalRole });
   const server = app.listen(0);
   await once(server, 'listening');

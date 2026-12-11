@@ -1,30 +1,648 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diamond Metrics | Pro-Level Baseball Stats From Game Video</title>
+<meta name="description" content="Pro-level baseball stats from standard game video. Diamond Metrics gives tournaments, teams and facilities the stats scouts track, with no radar guns or rigs.">
+<link rel="canonical" href="https://www.diamondmetrics.ai/">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#07111F">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Diamond Metrics">
+<meta property="og:title" content="Diamond Metrics | Pro-Level Baseball Stats From Game Video">
+<meta property="og:description" content="Pro-level baseball stats from standard game video. Diamond Metrics gives tournaments, teams and facilities the stats scouts track, with no radar guns or rigs.">
+<meta property="og:url" content="https://www.diamondmetrics.ai/">
+<meta property="og:image" content="https://www.diamondmetrics.ai/og/home.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Diamond Metrics | Pro-Level Baseball Stats From Game Video">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Diamond Metrics | Pro-Level Baseball Stats From Game Video">
+<meta name="twitter:description" content="Pro-level baseball stats from standard game video. Diamond Metrics gives tournaments, teams and facilities the stats scouts track, with no radar guns or rigs.">
+<meta name="twitter:image" content="https://www.diamondmetrics.ai/og/home.png">
 
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "name": "Diamond Metrics", "url": "https://www.diamondmetrics.ai/", "logo": "https://www.diamondmetrics.ai/logo.png", "email": "info@diamondmetrics.ai", "areaServed": "US", "address": {"@type": "PostalAddress", "addressRegion": "UT", "addressCountry": "US"}, "description": "Pro-level baseball stats from standard game video for tournaments, teams, facilities and families.", "sameAs": ["https://www.instagram.com/diamondmetrics.ai/"]}</script>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#07111F}
+a{color:#4FB8FF;text-decoration:none}a:hover{color:#8FD3FF}
+.h{font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.01em;line-height:.95;margin:0}
+@keyframes up{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+.up{animation:up .9s cubic-bezier(.2,.7,.2,1) both}
+.card{transition:transform .25s,border-color .25s}.card:hover{transform:translateY(-6px);border-color:#3BAEF7}
+@keyframes rec{50%{opacity:.35}}.recLight{animation:rec 1.2s ease-in-out infinite}
+@keyframes sceneIn{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}.sceneIn{animation:sceneIn .55s cubic-bezier(.2,.7,.2,1) both}
+@keyframes fill{from{width:0}to{width:100%}}.fillBar{width:100%;animation:fill 1.8s cubic-bezier(.3,.7,.2,1) both}.timer{width:100%;animation:fill 4.2s linear both}
+@keyframes pop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}.tileIn,.chipIn{animation:pop .45s cubic-bezier(.2,.8,.3,1.2) both}
+@keyframes out{to{opacity:0}}@keyframes in{from{opacity:0}to{opacity:1}}.fadeOut{animation:out .2s ease 1.8s both}.fadeIn{animation:in .3s ease 1.9s both}
+@keyframes focus{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.08)}}.focusBox{animation:focus 1.6s ease-in-out infinite}
+@keyframes run{0%,15%{transform:translate(0,0)}70%,100%{transform:translate(90px,-70px)}}.runner{transform-box:fill-box;animation:run 3s ease-in-out infinite}
+@keyframes draw{from{stroke-dashoffset:400}to{stroke-dashoffset:0}}.drawLine{stroke-dasharray:400;animation:draw 1.4s ease-out .2s both}.areaIn{animation:in .8s ease .9s both}
+@keyframes hxTrail{0%,10%{stroke-dashoffset:520;opacity:0}12%{opacity:1}32%,86%{stroke-dashoffset:0;opacity:1}93%,100%{stroke-dashoffset:0;opacity:0}}
+.hxTrail{stroke-dasharray:520;animation:hxTrail 8s ease-out infinite}
+@keyframes hxBall{0%,31%{opacity:0;transform:scale(.4)}34%,86%{opacity:1;transform:none}93%,100%{opacity:0}}.hxBall{transform-box:fill-box;transform-origin:center;animation:hxBall 8s ease-out infinite}
+@keyframes hxFocus{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.08)}}.hxFocus{animation:hxFocus 1.6s ease-in-out infinite}
+@keyframes hxC1{0%,34%{opacity:0;transform:translateX(18px)}39%,86%{opacity:1;transform:none}93%,100%{opacity:0}}.hxC1{animation:hxC1 8s cubic-bezier(.2,.8,.3,1.1) infinite}
+@keyframes hxC2{0%,41%{opacity:0;transform:translateX(18px)}46%,86%{opacity:1;transform:none}93%,100%{opacity:0}}.hxC2{animation:hxC2 8s cubic-bezier(.2,.8,.3,1.1) infinite}
+@keyframes hxC3{0%,48%{opacity:0;transform:translateX(18px)}53%,86%{opacity:1;transform:none}93%,100%{opacity:0}}.hxC3{animation:hxC3 8s cubic-bezier(.2,.8,.3,1.1) infinite}
+@keyframes hxBar{0%,58%{opacity:0;transform:translateY(24px)}64%,86%{opacity:1;transform:none}93%,100%{opacity:0}}.hxBar{animation:hxBar 8s cubic-bezier(.2,.8,.3,1.1) infinite}
+@keyframes mmIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}.mmIn{animation:mmIn .25s ease both}
+@media (max-width:960px){.navLinks,.navSignin{display:none!important}.navBurger{display:inline-flex!important}}
+@media (max-width:640px){h1.h{font-size:clamp(38px,10.5vw,64px)!important}h2.h{font-size:clamp(32px,8.6vw,52px)!important}h3.h{font-size:clamp(26px,7vw,40px)!important}.navDemo{display:none!important}.dashGrid,.dashPane{grid-template-columns:minmax(0,1fr)!important}.dashSide{flex-direction:row!important;flex-wrap:wrap;align-items:center;border-right:0!important;border-bottom:1px solid #1E3654}.dashSide img{width:72px!important}.dashTabs{flex-wrap:nowrap!important;overflow-x:auto}.sceneWrap{grid-template-columns:minmax(0,1fr)!important;min-height:0!important}.hxPanel{aspect-ratio:4/5!important}.dashTabs{scrollbar-width:none}.dashTabs::-webkit-scrollbar{display:none}.hxC3{display:none!important}.famHero{padding:0!important}.famBadge{position:static!important;margin-top:14px}.flipCard{aspect-ratio:440/780!important}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<style>html{background:#07111F}</style>
+<script src="/assets/config.js"></script>
+<script src="/assets/dm.js" defer></script>
+</head>
+<body>
+<div id="dm-root">
+<div style="background:#07111F;color:#E6EEF7;font-family:Inter,sans-serif;font-size:16px;line-height:1.55;min-height:100%">
 
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <title>Diamond Metrics | Youth Baseball Video Analysis &amp; Player Analytics</title>
+<header style="border-bottom:1px solid #16273D">
+<nav style="max-width:1680px;margin:0 auto;padding:18px clamp(20px,4vw,72px);display:flex;flex-wrap:wrap;align-items:center;gap:28px">
+<a href="#top" style="display:flex;align-items:center;gap:14px;color:#fff;margin-right:auto">
+<svg width="56" height="56" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="dmGradient" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#7dd3fc"></stop><stop offset="55%" stop-color="#38bdf8"></stop><stop offset="100%" stop-color="#2563eb"></stop></linearGradient><linearGradient id="dmInnerGradient" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#67e8f9" stop-opacity="0.95"></stop><stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.95"></stop></linearGradient><filter id="dmGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="blur"></feGaussianBlur><feMerge><feMergeNode in="blur"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge></filter></defs><path d="M60 10 C82 10, 100 20, 110 36 L90 56 L60 88 L30 56 L10 36 C20 20, 38 10, 60 10 Z" fill="none" stroke="url(#dmGradient)" stroke-width="5" filter="url(#dmGlow)"></path><polygon points="60,34 82,56 60,78 38,56" fill="none" stroke="url(#dmGradient)" stroke-width="4"></polygon><circle cx="60" cy="86" r="5" fill="#7dd3fc"></circle><circle cx="60" cy="56" r="11" fill="#e0f2fe"></circle><circle cx="60" cy="56" r="6" fill="#94a3b8"></circle><path d="M28 34 C42 22, 78 20, 94 34" fill="none" stroke="url(#dmInnerGradient)" stroke-width="7" stroke-linecap="round" opacity="0.9"></path><path d="M28 49 L39 58" stroke="#dbeafe" stroke-width="3" stroke-linecap="round" opacity="0.85"></path><path d="M92 49 L81 58" stroke="#dbeafe" stroke-width="3" stroke-linecap="round" opacity="0.85"></path></svg>
+<span style="display:flex;flex-direction:column;gap:2px"><span style="font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:22px;line-height:1.1;color:#fff;white-space:nowrap">Diamond Metrics</span><span style="font-family:Arial,Helvetica,sans-serif;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#7dd3fc">Sports Analytics</span></span>
+</a>
+<div class="navLinks" style="display:flex;flex-wrap:wrap;align-items:center;gap:22px;font-size:15px;font-weight:500">
+<a href="/tournaments/" style="color:#C4D2E3;padding:4px 0 2px;border-bottom:2px solid transparent">Tournaments</a>
+<a href="/programs/" style="color:#C4D2E3;padding:4px 0 2px;border-bottom:2px solid transparent">Coaches &amp; Programs</a>
+<a href="/facilities/" style="color:#C4D2E3;padding:4px 0 2px;border-bottom:2px solid transparent">Facilities</a>
+<a href="/families/" style="color:#C4D2E3;padding:4px 0 2px;border-bottom:2px solid transparent">Families</a>
+<a href="/how-it-works/" style="color:#C4D2E3;padding:4px 0 2px;border-bottom:2px solid transparent">How It Works</a>
+<a href="/blog/" style="color:#C4D2E3;padding:4px 0 2px;border-bottom:2px solid transparent">Playbook</a>
+</div>
+<div style="display:flex;gap:12px;align-items:center">
+<a class="navSignin" href="https://www.diamondmetrics.ai/login" style="color:#C4D2E3;font-size:15px;font-weight:500;padding:12px 8px">Sign in</a>
+<a class="navDemo" href="/book-a-demo/" style="background:#3BAEF7;color:#04101E;font-weight:800;font-size:17px;padding:10px 20px;border-radius:8px">Book a demo</a>
+<button type="button" class="navBurger" aria-label="Menu" aria-expanded="false" style="display:none;width:46px;height:46px;align-items:center;justify-content:center;border:1px solid #2B4566;border-radius:8px;background:none;color:#fff;cursor:pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" data-dmk="i1"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
+</div>
+</nav>
 
-    <meta
-      name="description"
-      content="Turn everyday baseball footage into video-backed player analytics, development insights, and shareable player profiles."
-  />
+</header>
 
-    <meta property="og:title" content="Diamond Metrics" />
-    <meta
-      property="og:description"
-      content="Baseball analytics and evaluation tools for high school programs."
-  />
-    <meta property="og:type" content="website" />
 
-  </head>
+<section id="top" style="max-width:1680px;margin:0 auto;padding:clamp(28px,3vw,48px) clamp(20px,4vw,72px) 64px;display:flex;flex-wrap:wrap;gap:56px;align-items:center">
+<div style="flex:1 1 520px;min-width:0;display:flex;flex-direction:column;gap:24px">
+<div style="font-size:14px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#3BAEF7">Built to be seen</div>
+<h1 class="h" style="font-size:clamp(56px,6.4vw,124px);color:#fff"><span class="up" style="display:block">Pro-level stats.</span><span class="up" style="display:block;color:#3BAEF7;animation-delay:.25s">No pro-level setup.</span></h1>
+<p style="margin:0;font-size:clamp(18px,1.3vw,22px);color:#B5C4D6;max-width:640px">Skip the expensive setups and get the same hitting, running and defensive stats MLB teams and scouts track, just from standard game video taken on a phone.</p>
+<div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:8px">
+<a href="/book-a-demo/" style="background:#3BAEF7;color:#04101E;font-weight:800;padding:13px 26px;border-radius:8px;font-size:20px">Book a demo</a>
+<a href="#report" style="border:1.5px solid #2B4566;color:#fff;font-weight:600;padding:13px 26px;border-radius:8px;font-size:18px">See a sample profile</a>
+</div>
+</div>
+<div style="flex:1.15 1 560px;min-width:0">
+<div class="hxPanel" style="position:relative;border-radius:20px;overflow:hidden;border:1px solid #23486F;background:#14273F;box-shadow:0 40px 90px rgba(0,0,0,.5);aspect-ratio:16/10">
+<svg viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%" aria-hidden="true">
+<rect width="640" height="110" fill="#1A3150"></rect>
+<path d="M0 34 H640 M0 62 H640 M0 88 H640" stroke="#223D60" stroke-width="2"></path>
+<rect y="100" width="640" height="14" fill="#0F1F33"></rect>
+<rect y="114" width="640" height="286" fill="#1F5A3E"></rect>
+<path d="M0 114 H640 V146 H0 Z M0 180 H640 V214 H0 Z M0 248 H640 V282 H0 Z" fill="#23653F"></path>
+<path d="M320 392 L540 268 Q320 150 100 268 Z" fill="#7A5638"></path>
+<path d="M320 352 L455 272 L320 200 L185 272 Z" fill="#2A7048"></path>
+<ellipse cx="320" cy="276" rx="22" ry="9" fill="#8A6442"></ellipse>
+<path d="M320 392 L-40 190 M320 392 L680 190" stroke="#E6EEF7" stroke-width="2" opacity=".7"></path>
+<rect x="450" y="266" width="12" height="8" fill="#fff" transform="rotate(-28 456 270)"></rect>
+<rect x="314" y="194" width="12" height="8" fill="#fff"></rect>
+<rect x="178" y="266" width="12" height="8" fill="#fff" transform="rotate(28 184 270)"></rect>
+<path d="M312 380 h16 v5 l-8 6 l-8 -6 z" fill="#fff"></path>
+<circle cx="306" cy="362" r="7" fill="#E6EEF7"></circle><path d="M306 369 v14 M306 372 l14 -12" stroke="#E6EEF7" stroke-width="4" stroke-linecap="round"></path>
+<path class="hxTrail" d="M322 362 Q 420 120 520 104" fill="none" stroke="#FDE68A" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 9"></path>
+<circle class="hxBall" cx="520" cy="104" r="7" fill="#fff"></circle>
+<path d="M213 0 V400 M427 0 V400 M0 133 H640 M0 267 H640" stroke="#fff" stroke-width="1" opacity=".1"></path>
+</svg>
+<div class="hxFocus" style="position:absolute;left:48%;top:89%;width:16%;height:22%;transform:translate(-50%,-50%);border:2px solid #FDE68A;border-radius:8px"></div>
+<div style="position:absolute;top:16px;left:16px;display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;background:rgba(6,14,26,.7);font-size:12px;font-weight:800;letter-spacing:.08em;color:#fff"><span class="recLight" style="width:9px;height:9px;border-radius:50%;background:#f43f5e;box-shadow:0 0 12px #f43f5e"></span>REC 01:12:44</div>
+<div style="position:absolute;top:16px;right:16px;display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;background:rgba(6,14,26,.7);font-size:12px;font-weight:800;letter-spacing:.08em;color:#7dd3fc"><span class="recLight" style="width:8px;height:8px;border-radius:50%;background:#38bdf8"></span>ANALYZING</div>
+<div style="position:absolute;right:16px;top:20%;display:flex;flex-direction:column;gap:10px">
+<div class="hxC1" style="background:rgba(6,14,26,.86);border:1px solid #2A5A86;border-radius:12px;padding:10px 14px;min-width:150px"><div style="font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8DA3BC">Exit velocity</div><div class="h" style="font-size:30px;color:#fff">103.2 <span style="font-size:15px;color:#8DA3BC">MPH</span></div></div>
+<div class="hxC2" style="background:rgba(6,14,26,.86);border:1px solid #2A5A86;border-radius:12px;padding:10px 14px;min-width:150px"><div style="font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8DA3BC">Result</div><div class="h" style="font-size:30px;color:#fff">Line drive</div></div>
+<div class="hxC3" style="background:rgba(6,14,26,.86);border:1px solid #2A5A86;border-radius:12px;padding:10px 14px;min-width:150px"><div style="font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8DA3BC">Direction</div><div class="h" style="font-size:30px;color:#3BAEF7">Pull side</div></div>
+</div>
+<div class="hxBar" style="position:absolute;left:16px;right:16px;bottom:16px;display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:14px;background:rgba(6,14,26,.9);border:1px solid #2A5A86">
+<img src="/assets/img/joe-larsen.jpg" alt="" style="width:44px;height:44px;border-radius:10px;object-fit:cover">
+<div style="flex:1;min-width:0"><div style="font-weight:700;color:#fff">Joe Larsen · 3B / SS</div><div style="font-size:13px;color:#34D399;font-weight:600">✓ Profile updated · new personal best</div></div>
+<div style="width:50px;height:50px;border-radius:50%;border:3px solid #3BAEF7;display:grid;place-items:center"><span class="h" style="font-size:22px;color:#fff">83</span></div>
+</div>
+</div>
+</div>
+</section>
 
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+
+<section style="border-top-width: 3px; border-top-style: solid; border-top-color: #16273D; border-bottom-width: 3px; border-bottom-style: solid; border-bottom-color: #16273D; background: #0A1728; border-color: #4fb8ff; border-right-width: 0px; border-left-width: 0px; border-style: solid">
+<div style="max-width:1680px;margin:0 auto;padding:28px clamp(20px,4vw,72px);display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:24px">
+<div><div style="font-weight:700;color:#fff">Reviewed by an MLB-experienced analyst</div><div style="font-size:14px;color:#8DA3BC">Every report, verified with experience</div></div>
+<div><div style="font-weight:700;color:#fff">Every stat backed by video</div><div style="font-size:14px;color:#8DA3BC">See the plays behind the numbers</div></div>
+<div><div style="font-weight:700;color:#fff">Phone-only setup</div><div style="font-size:14px;color:#8DA3BC">If you have a phone, you have the setup.</div></div>
+<div><div style="font-weight:700;color:#fff">The whole roster on one platform</div><div style="font-size:14px;color:#8DA3BC">Coaches, players and families see the same data</div></div>
+</div>
+</section>
+
+
+
+
+
+<section id="paths" style="max-width:1680px;margin:0 auto;padding:clamp(64px,7vw,120px) clamp(20px,4vw,72px);display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:14px;max-width:720px">
+<div style="font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#3BAEF7">Who it's for</div>
+<h2 class="h" style="font-size:clamp(52px,4.8vw,76px);color:#fff">Built for the people who run the game.</h2>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:24px">
+<article class="card" style="background:#0D1C30;border:1px solid #1E3654;border-radius:14px;padding:32px;display:flex;flex-direction:column;gap:18px">
+<div class="h" style="font-size:15px;color:#3BAEF7;letter-spacing:.1em">Tournament directors</div>
+<h3 class="h" style="font-size:40px;color:#fff">ANALYTICS FOR EVERY ENTRY.</h3>
+<p style="margin:0;color:#B5C4D6">Every team leaves with real analytics, not just a scorebook. It's more than a tournament; it's an opportunity for real growth. Your event becomes the one teams want to play in.</p>
+<ul style="margin:0;padding-left:20px;color:#C4D2E3;display:flex;flex-direction:column;gap:6px"><li>Games filmed on a phone</li><li>Player reports for every team</li><li>Pro Day add-ons at your event</li></ul>
+<a href="/tournaments/" style="margin-top:auto;font-weight:700;padding:12px 0">Bring it to your tournament →</a>
+</article>
+<article class="card" style="background:#0D1C30;border:1px solid #1E3654;border-radius:14px;padding:32px;display:flex;flex-direction:column;gap:18px">
+<div class="h" style="font-size:15px;color:#3BAEF7;letter-spacing:.1em">Coaches &amp; programs</div>
+<h3 class="h" style="font-size:40px;color:#fff">A staff analyst for your whole roster.</h3>
+<p style="margin:0;color:#B5C4D6">Season-long stats by player and position. See who's improving, what to work on and what to show recruiters.</p>
+<ul style="margin:0;padding-left:20px;color:#C4D2E3;display:flex;flex-direction:column;gap:6px"><li>Custom season plans for your roster</li><li>Team and player reports</li><li>Shareable recruiting profiles</li></ul>
+<a href="/book-a-demo/" style="margin-top:auto;font-weight:700;padding:12px 0">Book a demo →</a>
+</article>
+<article class="card" style="background:#0D1C30;border:1px solid #1E3654;border-radius:14px;padding:32px;display:flex;flex-direction:column;gap:18px">
+<div class="h" style="font-size:15px;color:#3BAEF7;letter-spacing:.1em">Training facilities</div>
+<h3 class="h" style="font-size:40px;color:#fff">Stats for your teams. Pro Days in your building.</h3>
+<p style="margin:0;color:#B5C4D6">Season stats for your facility's teams, plus pro-style evaluations where your athletes already train. Every athlete leaves with a profile they can share.</p>
+<ul style="margin:0;padding-left:20px;color:#C4D2E3;display:flex;flex-direction:column;gap:6px"><li>Season tracking for your teams</li><li>Pro Day events</li><li>Real metrics for coaches</li></ul>
+<a href="/facilities/" style="margin-top:auto;font-weight:700;padding:12px 0">Explore facilities →</a>
+</article>
+</div>
+</section><section id="how" style="background:#0A1728;border-top:1px solid #16273D;border-bottom:1px solid #16273D">
+<div style="max-width:1680px;margin:0 auto;padding:clamp(64px,7vw,120px) clamp(20px,4vw,72px);display:flex;flex-direction:column;gap:48px">
+<h2 class="h" style="font-size:clamp(52px,4.8vw,76px);color:#fff">Record. Submit. Track.</h2>
+<div style="display:flex;flex-wrap:wrap;gap:32px;align-items:stretch">
+<div style="flex:1 1 360px;min-width:0;display:flex;flex-direction:column;gap:14px">
+<button type="button" style="position:relative;overflow:hidden;text-align:left;font:inherit;color:inherit;cursor:pointer;background:#10243F;border:1px solid #3BAEF7;border-radius:16px;padding:26px 28px;display:flex;flex-direction:column;gap:10px;opacity:1;transition:all .35s">
+<div style="display:flex;align-items:center;gap:16px"><span class="h" style="font-size:52px;color:#4fb8ff">01</span><span class="h" style="font-size:38px;color:#fff">Record.</span></div>
+<span style="color:#B5C4D6">Capture your players during a game using a phone or available camera. No specialized equipment. No complicated setup.</span>
+<span class="timer" style="position:absolute;left:0;bottom:0;height:3px;background:#3BAEF7" data-dmk="i2"></span>
+</button>
+<button type="button" style="position:relative;overflow:hidden;text-align:left;font:inherit;color:inherit;cursor:pointer;background:#0D1C30;border:1px solid #1E3654;border-radius:16px;padding:26px 28px;display:flex;flex-direction:column;gap:10px;opacity:0.55;transition:all .35s">
+<div style="display:flex;align-items:center;gap:16px"><span class="h" style="font-size:52px;color:#4fb8ff">02</span><span class="h" style="font-size:38px;color:#fff">Submit.</span></div>
+<span style="color:#B5C4D6">Upload your footage and identify the players you want analyzed. We organize the relevant plays and performance data.</span>
+
+</button>
+<button type="button" style="position:relative;overflow:hidden;text-align:left;font:inherit;color:inherit;cursor:pointer;background:#0D1C30;border:1px solid #1E3654;border-radius:16px;padding:26px 28px;display:flex;flex-direction:column;gap:10px;opacity:0.55;transition:all .35s">
+<div style="display:flex;align-items:center;gap:16px"><span class="h" style="font-size:52px;color:#4fb8ff">03</span><span class="h" style="font-size:38px;color:#fff">Track.</span></div>
+<span style="color:#B5C4D6">Receive video-backed analytics that help you follow progress, recognize patterns, and understand what to work on next.</span>
+
+</button>
+</div>
+
+<div style="flex:1.3 1 520px;min-width:0;background:#0C1D36;border:1px solid #23486F;border-radius:24px;padding:28px;display:flex;flex-direction:column;gap:22px;min-height:560px;box-shadow:0 40px 90px rgba(0,0,0,.4)">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="display:flex;align-items:center;gap:10px;color:#7dd3fc;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase"><span style="width:8px;height:8px;border-radius:50%;background:#38bdf8"></span>Step 01 · Record</span><div style="display:flex;gap:7px"><i style="display:block;height:4px;border-radius:99px;width:42px;background:#38bdf8;transition:all .35s"></i><i style="display:block;height:4px;border-radius:99px;width:28px;background:#334155;transition:all .35s"></i><i style="display:block;height:4px;border-radius:99px;width:28px;background:#334155;transition:all .35s"></i></div></div>
+<div class="sceneWrap" style="flex:1;display:grid;place-items:center;min-height:420px">
+
+
+<div class="sceneIn" style="box-sizing:border-box;width:min(100%,560px);background:#05090F;border-radius:30px;padding:12px;box-shadow:0 0 0 2px #1E3654,0 24px 60px rgba(0,0,0,.55);position:relative" data-dmk="i3">
+<div style="position:absolute;left:5px;top:50%;width:5px;height:40px;transform:translateY(-50%);border-radius:3px;background:#1E3654"></div>
+<div style="position:relative;border-radius:20px;overflow:hidden;aspect-ratio:16/9;background:#14273F">
+<svg viewBox="0 0 480 270" style="position:absolute;inset:0;width:100%;height:100%" aria-hidden="true">
+<rect x="0" y="0" width="480" height="70" fill="#1A3150"></rect>
+<rect x="0" y="62" width="480" height="10" fill="#0F1F33"></rect>
+<path d="M0 72 H480 V270 H0 Z" fill="#1F5A3E"></path>
+<path d="M0 72 H480 V96 H0 Z" fill="#23653F"></path>
+<path d="M0 120 H480 V146 H0 Z" fill="#23653F"></path>
+<path d="M0 170 H480 V196 H0 Z" fill="#23653F"></path>
+<path d="M240 262 L400 178 Q240 92 80 178 Z" fill="#7A5638"></path>
+<path d="M240 232 L340 180 L240 132 L140 180 Z" fill="#2A7048"></path>
+<ellipse cx="240" cy="182" rx="16" ry="7" fill="#8A6442"></ellipse>
+<path d="M240 262 L-40 110 M240 262 L520 110" stroke="#E6EEF7" stroke-width="1.5" opacity=".7"></path>
+<rect x="335" y="176" width="9" height="6" fill="#fff" transform="rotate(-25 339 179)"></rect>
+<rect x="236" y="128" width="9" height="6" fill="#fff"></rect>
+<rect x="136" y="176" width="9" height="6" fill="#fff" transform="rotate(25 140 179)"></rect>
+<path d="M234 254 h12 v4 l-6 4 l-6 -4 z" fill="#fff"></path>
+<circle cx="238" cy="180" r="4" fill="#E6EEF7"></circle>
+<circle class="runner" cx="248" cy="250" r="5" fill="#FDE68A"></circle>
+<path d="M160 0 V270 M320 0 V270 M0 90 H480 M0 180 H480" stroke="#fff" stroke-width="1" opacity=".12"></path>
+</svg>
+<div class="focusBox" style="position:absolute;left:51%;top:84%;width:20%;height:24%;transform:translate(-50%,-50%);border:2px solid #FDE68A;border-radius:6px"></div>
+<div style="position:absolute;top:12px;left:14px;display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:99px;background:rgba(5,9,15,.65);font-size:12px;font-weight:800;letter-spacing:.08em;color:#fff"><span class="recLight" style="width:9px;height:9px;border-radius:50%;background:#f43f5e;box-shadow:0 0 12px #f43f5e"></span>REC 00:42:17</div>
+<div style="position:absolute;top:12px;right:14px;padding:5px 10px;border-radius:99px;background:rgba(5,9,15,.65);font-size:12px;font-weight:700;color:#C4D2E3">1080p · 60fps</div>
+<div style="position:absolute;bottom:12px;left:50%;transform:translateX(-50%);padding:6px 12px;border-radius:99px;background:rgba(5,9,15,.7);font-size:12px;font-weight:600;color:#E6EEF7;white-space:nowrap">Full play in frame ✓</div>
+</div>
+</div>
+
+
+
+
+
+
+</div>
+<div style="display:flex;align-items:center;gap:14px;padding-top:18px;border-top:1px solid #1E3654"><div style="display:grid;gap:3px"><strong style="color:#fff;font-size:19px">Any phone. Any field.</strong><span style="color:#CBD5E1;font-size:14px">Keep the whole play in frame and you have the setup.</span></div></div>
+</div>
+</div>
+</div>
+</section>
+
+
+<section id="report" style="max-width:1680px;margin:0 auto;padding:clamp(64px,7vw,120px) clamp(20px,4vw,72px);display:flex;flex-wrap:wrap;gap:56px;align-items:center">
+<div style="flex:1 1 400px;min-width:0;display:flex;flex-direction:column;gap:20px">
+<div style="font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#3BAEF7">What you get</div>
+<h2 class="h" style="font-size:clamp(52px,4.8vw,76px);color:#fff">A pro-style profile for every player.</h2>
+<p style="margin:0;color:#B5C4D6;font-size:18px">Each player gets one public profile: performance metrics organized by hitting, pitching, running and defense, season-long trends alongside event and Pro Day results, backed by video. Easy to view. Easy to share with coaches and recruiters.</p>
+<a href="https://www.diamondmetrics.ai/p/joe-larsen" style="font-weight:700;padding:12px 0;font-size:17px">Explore the full sample profile →</a>
+</div>
+<div style="flex:1.4 1 640px;min-width:0;background:#0D1C30;border:1px solid #1E3654;border-radius:16px;padding:28px;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;flex-wrap:wrap;gap:24px;align-items:center">
+<img src="/assets/img/joe-larsen.jpg" alt="Sample player profile photo" style="width:112px;height:112px;border-radius:14px;object-fit:cover;border:2px solid #1E3654">
+<div style="flex:1 1 220px;display:flex;flex-direction:column;gap:6px">
+<div style="font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#3BAEF7">Sample player profile</div>
+<div class="h" style="font-size:44px;color:#fff">Joe Larsen</div>
+<div style="color:#B5C4D6;font-size:15px">3B / SS · Class of 2027 · 5'10" · 170 lbs · R/R</div>
+</div>
+<div style="width:112px;height:112px;border-radius:50%;border:3px solid #3BAEF7;display:flex;flex-direction:column;align-items:center;justify-content:center">
+<div class="h" style="font-size:48px;color:#fff">83</div><div style="font-size:11px;color:#8DA3BC;text-transform:uppercase;letter-spacing:.1em">Overall</div>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px"><div style="background:#0A1728;border:1px solid #1E3654;border-radius:10px;padding:14px 16px"><div class="h" style="font-size:34px;color:#fff">103.2<span style="font-size:16px;color:#8DA3BC;margin-left:4px">mph</span></div><div style="font-size:12px;color:#8DA3BC;text-transform:uppercase;letter-spacing:.08em">Max exit velocity</div></div><div style="background:#0A1728;border:1px solid #1E3654;border-radius:10px;padding:14px 16px"><div class="h" style="font-size:34px;color:#fff">85.3<span style="font-size:16px;color:#8DA3BC;margin-left:4px">mph</span></div><div style="font-size:12px;color:#8DA3BC;text-transform:uppercase;letter-spacing:.08em">Avg exit velocity</div></div><div style="background:#0A1728;border:1px solid #1E3654;border-radius:10px;padding:14px 16px"><div class="h" style="font-size:34px;color:#fff">39<span style="font-size:16px;color:#8DA3BC;margin-left:4px">%</span></div><div style="font-size:12px;color:#8DA3BC;text-transform:uppercase;letter-spacing:.08em">Hard hit</div></div><div style="background:#0A1728;border:1px solid #1E3654;border-radius:10px;padding:14px 16px"><div class="h" style="font-size:34px;color:#fff">77<span style="font-size:16px;color:#8DA3BC;margin-left:4px">%</span></div><div style="font-size:12px;color:#8DA3BC;text-transform:uppercase;letter-spacing:.08em">Contact</div></div><div style="background:#0A1728;border:1px solid #1E3654;border-radius:10px;padding:14px 16px"><div class="h" style="font-size:34px;color:#fff">28.6<span style="font-size:16px;color:#8DA3BC;margin-left:4px">ft/s</span></div><div style="font-size:12px;color:#8DA3BC;text-transform:uppercase;letter-spacing:.08em">Sprint speed</div></div><div style="background:#0A1728;border:1px solid #1E3654;border-radius:10px;padding:14px 16px"><div class="h" style="font-size:34px;color:#fff">6.78<span style="font-size:16px;color:#8DA3BC;margin-left:4px">s</span></div><div style="font-size:12px;color:#8DA3BC;text-transform:uppercase;letter-spacing:.08em">60-yard dash</div></div><div style="background:#0A1728;border:1px solid #1E3654;border-radius:10px;padding:14px 16px"><div class="h" style="font-size:34px;color:#fff">89<span style="font-size:16px;color:#8DA3BC;margin-left:4px">mph</span></div><div style="font-size:12px;color:#8DA3BC;text-transform:uppercase;letter-spacing:.08em">Arm strength</div></div></div>
+<div style="display:flex;flex-wrap:wrap;gap:28px">
+<div style="flex:1 1 280px;display:flex;flex-direction:column;gap:12px">
+<div style="font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#8DA3BC">Player attributes</div>
+<div style="display:grid;grid-template-columns:96px minmax(0,1fr) 32px;gap:12px;align-items:center;font-size:13px;color:#C4D2E3;text-transform:uppercase;letter-spacing:.06em"><span>Power</span><div style="height:8px;background:#16273D;border-radius:4px;overflow:hidden"><div style="height:100%;width:95%;background:#3BAEF7;border-radius:4px"></div></div><span style="font-weight:700;color:#fff;text-align:right">95</span></div><div style="display:grid;grid-template-columns:96px minmax(0,1fr) 32px;gap:12px;align-items:center;font-size:13px;color:#C4D2E3;text-transform:uppercase;letter-spacing:.06em"><span>Contact</span><div style="height:8px;background:#16273D;border-radius:4px;overflow:hidden"><div style="height:100%;width:70%;background:#3BAEF7;border-radius:4px"></div></div><span style="font-weight:700;color:#fff;text-align:right">70</span></div><div style="display:grid;grid-template-columns:96px minmax(0,1fr) 32px;gap:12px;align-items:center;font-size:13px;color:#C4D2E3;text-transform:uppercase;letter-spacing:.06em"><span>Speed</span><div style="height:8px;background:#16273D;border-radius:4px;overflow:hidden"><div style="height:100%;width:82%;background:#3BAEF7;border-radius:4px"></div></div><span style="font-weight:700;color:#fff;text-align:right">82</span></div><div style="display:grid;grid-template-columns:96px minmax(0,1fr) 32px;gap:12px;align-items:center;font-size:13px;color:#C4D2E3;text-transform:uppercase;letter-spacing:.06em"><span>Arm</span><div style="height:8px;background:#16273D;border-radius:4px;overflow:hidden"><div style="height:100%;width:85%;background:#3BAEF7;border-radius:4px"></div></div><span style="font-weight:700;color:#fff;text-align:right">85</span></div><div style="display:grid;grid-template-columns:96px minmax(0,1fr) 32px;gap:12px;align-items:center;font-size:13px;color:#C4D2E3;text-transform:uppercase;letter-spacing:.06em"><span>Defense</span><div style="height:8px;background:#16273D;border-radius:4px;overflow:hidden"><div style="height:100%;width:78%;background:#3BAEF7;border-radius:4px"></div></div><span style="font-weight:700;color:#fff;text-align:right">78</span></div><div style="display:grid;grid-template-columns:96px minmax(0,1fr) 32px;gap:12px;align-items:center;font-size:13px;color:#C4D2E3;text-transform:uppercase;letter-spacing:.06em"><span>Athleticism</span><div style="height:8px;background:#16273D;border-radius:4px;overflow:hidden"><div style="height:100%;width:81%;background:#3BAEF7;border-radius:4px"></div></div><span style="font-weight:700;color:#fff;text-align:right">81</span></div>
+</div>
+<div style="flex:1 1 280px;display:flex;flex-direction:column;gap:12px">
+<div style="font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#8DA3BC">Max exit velocity over time</div>
+<svg viewBox="-6 -6 282 104" style="width:100%;height:auto" role="img" aria-label="Max exit velocity rose from 87.1 mph in March to 103.2 mph in July">
+<polyline points="0,71.6 90,38.8 180,6.0 270,7.2" fill="none" stroke="#3BAEF7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></polyline>
+<circle cx="270" cy="7.2" r="5" fill="#3BAEF7"></circle>
+<text x="0" y="98" fill="#8DA3BC" font-size="10">MAR · 87.1</text><text x="270" y="98" fill="#8DA3BC" font-size="10" text-anchor="end">JUL · 103.2</text>
+</svg>
+</div>
+</div>
+</div>
+</section>
+
+
+
+
+
+<section id="families" style="max-width:1680px;margin:0 auto;padding:0 clamp(20px,4vw,72px) 96px">
+<div style="background:#0D1C30;border:1px solid #1E3654;border-radius:14px;padding:40px;display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between">
+<div style="flex:1 1 480px;display:flex;flex-direction:column;gap:8px"><h2 class="h" style="font-size:44px;color:#fff">Played in a tournament we covered?</h2><p style="margin:0;color:#B5C4D6">Find your player's base stats, then upgrade to a full season profile you can share with coaches and recruiters.</p></div>
+<div style="display:flex;flex-wrap:wrap;gap:12px"><a href="#" style="background:#3BAEF7;color:#04101E;font-weight:700;padding:14px 22px;border-radius:8px">Find your player</a><a href="#" style="border:1.5px solid #2B4566;color:#fff;font-weight:600;padding:14px 22px;border-radius:8px">Player packages</a></div>
+</div>
+</section>
+
+
+<section id="demo" style="background:#0A1728;border-top:1px solid #16273D">
+<div style="max-width:1680px;margin:0 auto;padding:clamp(64px,7vw,120px) clamp(20px,4vw,72px);display:flex;flex-wrap:wrap;gap:56px">
+<div style="flex:1 1 420px;display:flex;flex-direction:column;gap:18px">
+<h2 class="h" style="font-size:clamp(60px,5.4vw,86px);color:#fff">Put real numbers behind your roster.</h2>
+<p style="margin:0;color:#B5C4D6;font-size:18px">Tell us about your tournament, team or facility, and we'll walk you through a real report.</p>
+<div style="color:#8DA3BC;font-size:15px">info@diamondmetrics.ai · Utah, United States</div>
+</div>
+<form style="flex:1 1 460px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px">
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;color:#C4D2E3">Name<input type="text" style="background:#0D1C30;border:1px solid #2B4566;border-radius:8px;padding:13px;color:#fff;font:inherit"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;color:#C4D2E3">Email<input type="email" style="background:#0D1C30;border:1px solid #2B4566;border-radius:8px;padding:13px;color:#fff;font:inherit"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;color:#C4D2E3">Organization<input type="text" style="background:#0D1C30;border:1px solid #2B4566;border-radius:8px;padding:13px;color:#fff;font:inherit"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;color:#C4D2E3">I run a…<select style="background:#0D1C30;border:1px solid #2B4566;border-radius:8px;padding:13px;color:#fff;font:inherit"><option>Tournament</option><option>Team or program</option><option>Training facility</option><option>Other</option></select></label>
+<button type="button" data-dm-submit="" style="grid-column:1 / -1;background:#3BAEF7;color:#04101E;font-weight:700;border:0;border-radius:8px;padding:13px;font:inherit;font-size:19px;font-weight:800;cursor:pointer">Book a demo</button>
+</form>
+</div>
+</section>
+
+<footer style="border-top:1px solid #16273D;background:#060E1A"><div style="max-width:1680px;margin:0 auto;padding:clamp(48px,5vw,72px) clamp(20px,4vw,72px) 28px;display:flex;flex-direction:column;gap:48px"><div style="display:flex;flex-wrap:wrap;gap:48px;justify-content:space-between"><div style="flex:1 1 280px;max-width:380px;display:flex;flex-direction:column;gap:16px"><a href="/" style="display:flex;align-items:center;gap:12px;color:#fff"><svg width="44" height="44" viewBox="0 0 120 120" aria-hidden="true"><path d="M60 10 C82 10, 100 20, 110 36 L90 56 L60 88 L30 56 L10 36 C20 20, 38 10, 60 10 Z" fill="none" stroke="#38bdf8" stroke-width="5"></path><polygon points="60,34 82,56 60,78 38,56" fill="none" stroke="#38bdf8" stroke-width="4"></polygon><circle cx="60" cy="86" r="5" fill="#7dd3fc"></circle><circle cx="60" cy="56" r="11" fill="#e0f2fe"></circle><circle cx="60" cy="56" r="6" fill="#94a3b8"></circle><path d="M28 34 C42 22, 78 20, 94 34" fill="none" stroke="#38bdf8" stroke-width="7" stroke-linecap="round" opacity="0.9"></path></svg><span style="display:flex;flex-direction:column"><span style="font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:20px;color:#fff;white-space:nowrap">Diamond Metrics</span><span style="font-family:Arial,Helvetica,sans-serif;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#7dd3fc">Sports Analytics</span></span></a><p style="margin:0;color:#8DA3BC">Pro-level stats from standard game video. Built to be seen.</p><a href="https://www.instagram.com/diamondmetrics.ai/" aria-label="Diamond Metrics on Instagram" style="display:inline-flex;align-items:center;gap:8px;color:#C4D2E3;font-weight:600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1" fill="currentColor"></circle></svg>@diamondmetrics.ai</a><a href="/book-a-demo/" style="align-self:flex-start;background:{accent};color:#04101E;font-weight:800;padding:11px 22px;border-radius:8px;font-size:17px">Book a demo</a></div><div style="display:flex;flex-wrap:wrap;gap:40px 56px"><div style="display:flex;flex-direction:column;gap:8px;min-width:160px"><div style="font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#7E93AB;margin-bottom:6px">Who it's for</div><a href="/tournaments/" style="color:#C4D2E3;padding:4px 0">Tournaments</a><a href="/programs/" style="color:#C4D2E3;padding:4px 0">Coaches &amp; Programs</a><a href="/facilities/" style="color:#C4D2E3;padding:4px 0">Facilities</a><a href="/families/" style="color:#C4D2E3;padding:4px 0">For Families</a></div><div style="display:flex;flex-direction:column;gap:8px;min-width:160px"><div style="font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#7E93AB;margin-bottom:6px">Product</div><a href="/how-it-works/" style="color:#C4D2E3;padding:4px 0">How It Works</a><a href="/sample-profile/" style="color:#C4D2E3;padding:4px 0">Sample Profile</a><a href="https://www.diamondmetrics.ai/pricing" style="color:#C4D2E3;padding:4px 0">Pricing</a><a href="/blog/" style="color:#C4D2E3;padding:4px 0">Playbook</a></div><div style="display:flex;flex-direction:column;gap:8px;min-width:160px"><div style="font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#7E93AB;margin-bottom:6px">Contact</div><a href="/book-a-demo/" style="color:#C4D2E3;padding:4px 0">Book a demo</a><a href="mailto:info@diamondmetrics.ai" style="color:#C4D2E3;padding:4px 0">info@diamondmetrics.ai</a><a href="mailto:support@diamondmetrics.ai" style="color:#C4D2E3;padding:4px 0">support@diamondmetrics.ai</a><a href="https://www.diamondmetrics.ai/login" style="color:#C4D2E3;padding:4px 0">Sign in</a></div></div></div><div style="display:flex;flex-wrap:wrap;gap:16px 28px;justify-content:space-between;padding-top:24px;border-top:1px solid #16273D;font-size:14px;color:#7E93AB"><span>© 2026 Diamond Metrics · Utah, United States</span><span style="display:flex;gap:24px"><a href="/privacy" style="color:#7E93AB">Privacy policy</a><a href="#" style="color:#7E93AB">Terms of service</a></span></div></div></footer>
+</div>
+</div>
+<template id="dm-tpl">
+<div style="background:#07111F;color:#E6EEF7;font-family:Inter,sans-serif;font-size:16px;line-height:1.55;min-height:100%">
+
+<!-- NAV -->
+<header style="border-bottom:1px solid #16273D">
+<nav style="max-width:1680px;margin:0 auto;padding:18px clamp(20px,4vw,72px);display:flex;flex-wrap:wrap;align-items:center;gap:28px">
+<a href="#top" style="display:flex;align-items:center;gap:14px;color:#fff;margin-right:auto">
+<svg width="56" height="56" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="dmGradient" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#7dd3fc"></stop><stop offset="55%" stop-color="#38bdf8"></stop><stop offset="100%" stop-color="#2563eb"></stop></linearGradient><linearGradient id="dmInnerGradient" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#67e8f9" stop-opacity="0.95"></stop><stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.95"></stop></linearGradient><filter id="dmGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="blur"></feGaussianBlur><feMerge><feMergeNode in="blur"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge></filter></defs><path d="M60 10 C82 10, 100 20, 110 36 L90 56 L60 88 L30 56 L10 36 C20 20, 38 10, 60 10 Z" fill="none" stroke="url(#dmGradient)" stroke-width="5" filter="url(#dmGlow)"></path><polygon points="60,34 82,56 60,78 38,56" fill="none" stroke="url(#dmGradient)" stroke-width="4"></polygon><circle cx="60" cy="86" r="5" fill="#7dd3fc"></circle><circle cx="60" cy="56" r="11" fill="#e0f2fe"></circle><circle cx="60" cy="56" r="6" fill="#94a3b8"></circle><path d="M28 34 C42 22, 78 20, 94 34" fill="none" stroke="url(#dmInnerGradient)" stroke-width="7" stroke-linecap="round" opacity="0.9"></path><path d="M28 49 L39 58" stroke="#dbeafe" stroke-width="3" stroke-linecap="round" opacity="0.85"></path><path d="M92 49 L81 58" stroke="#dbeafe" stroke-width="3" stroke-linecap="round" opacity="0.85"></path></svg>
+<span style="display:flex;flex-direction:column;gap:2px"><span style="font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:22px;line-height:1.1;color:#fff;white-space:nowrap">Diamond Metrics</span><span style="font-family:Arial,Helvetica,sans-serif;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#7dd3fc">Sports Analytics</span></span>
+</a>
+<div class="navLinks" style="display:flex;flex-wrap:wrap;align-items:center;gap:22px;font-size:15px;font-weight:500">
+<a href="/tournaments/" style="color:#C4D2E3;padding:4px 0 2px;border-bottom:2px solid transparent">Tournaments</a>
+<a href="/programs/" style="color:#C4D2E3;padding:4px 0 2px;border-bottom:2px solid transparent">Coaches &amp; Programs</a>
+<a href="/facilities/" style="color:#C4D2E3;padding:4px 0 2px;border-bottom:2px solid transparent">Facilities</a>
+<a href="/families/" style="color:#C4D2E3;padding:4px 0 2px;border-bottom:2px solid transparent">Families</a>
+<a href="/how-it-works/" style="color:#C4D2E3;padding:4px 0 2px;border-bottom:2px solid transparent">How It Works</a>
+<a href="/blog/" style="color:#C4D2E3;padding:4px 0 2px;border-bottom:2px solid transparent">Playbook</a>
+</div>
+<div style="display:flex;gap:12px;align-items:center">
+<a class="navSignin" href="https://www.diamondmetrics.ai/login" style="color:#C4D2E3;font-size:15px;font-weight:500;padding:12px 8px">Sign in</a>
+<a class="navDemo" href="/book-a-demo/" style="background:{{accent}};color:#04101E;font-weight:800;font-size:17px;padding:10px 20px;border-radius:8px">Book a demo</a>
+<button type="button" class="navBurger" onClick="{{toggleMenu}}" aria-label="Menu" aria-expanded="{{menuOpen}}" style="display:none;width:46px;height:46px;align-items:center;justify-content:center;border:1px solid #2B4566;border-radius:8px;background:none;color:#fff;cursor:pointer"><sc-if value="{{menuClosed}}" hint-placeholder-val="{{ true }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></sc-if><sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></sc-if></button>
+</div>
+</nav>
+<sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}"><div class="mmIn" style="border-top:1px solid #16273D;padding:8px clamp(20px,4vw,72px) 28px;display:flex;flex-direction:column;background:#07111F"><a href="/tournaments/" style="padding:16px 0;border-bottom:1px solid #16273D;font-size:19px;font-weight:600;color:#C4D2E3">Tournaments</a><a href="/programs/" style="padding:16px 0;border-bottom:1px solid #16273D;font-size:19px;font-weight:600;color:#C4D2E3">Coaches &amp; Programs</a><a href="/facilities/" style="padding:16px 0;border-bottom:1px solid #16273D;font-size:19px;font-weight:600;color:#C4D2E3">Facilities</a><a href="/families/" style="padding:16px 0;border-bottom:1px solid #16273D;font-size:19px;font-weight:600;color:#C4D2E3">Families</a><a href="/how-it-works/" style="padding:16px 0;border-bottom:1px solid #16273D;font-size:19px;font-weight:600;color:#C4D2E3">How It Works</a><a href="/blog/" style="padding:16px 0;border-bottom:1px solid #16273D;font-size:19px;font-weight:600;color:#C4D2E3">Playbook</a><a href="/sample-profile/" style="padding:16px 0;border-bottom:1px solid #16273D;font-size:19px;font-weight:600;color:#C4D2E3">Sample Profile</a><a href="https://www.diamondmetrics.ai/login" style="padding:16px 0;font-size:19px;font-weight:600;color:#C4D2E3">Sign in</a><a href="/book-a-demo/" style="margin-top:8px;text-align:center;background:{{accent}};color:#04101E;font-weight:800;padding:14px;border-radius:8px;font-size:19px">Book a demo</a></div></sc-if>
+</header>
+
+<!-- HERO -->
+<section id="top" style="max-width:1680px;margin:0 auto;padding:clamp(28px,3vw,48px) clamp(20px,4vw,72px) 64px;display:flex;flex-wrap:wrap;gap:56px;align-items:center">
+<div style="flex:1 1 520px;min-width:0;display:flex;flex-direction:column;gap:24px">
+<div style="font-size:14px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:{{accent}}">Built to be seen</div>
+<h1 class="h" style="font-size:clamp(56px,6.4vw,124px);color:#fff"><span class="up" style="display:block">Pro-level stats.</span><span class="up" style="display:block;color:{{accent}};animation-delay:.25s">No pro-level setup.</span></h1>
+<p style="margin:0;font-size:clamp(18px,1.3vw,22px);color:#B5C4D6;max-width:640px">Skip the expensive setups and get the same hitting, running and defensive stats MLB teams and scouts track, just from standard game video taken on a phone.</p>
+<div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:8px">
+<a href="/book-a-demo/" style="background:{{accent}};color:#04101E;font-weight:800;padding:13px 26px;border-radius:8px;font-size:20px">Book a demo</a>
+<a href="#report" style="border:1.5px solid #2B4566;color:#fff;font-weight:600;padding:13px 26px;border-radius:8px;font-size:18px">See a sample profile</a>
+</div>
+</div>
+<div style="flex:1.15 1 560px;min-width:0">
+<div class="hxPanel" style="position:relative;border-radius:20px;overflow:hidden;border:1px solid #23486F;background:#14273F;box-shadow:0 40px 90px rgba(0,0,0,.5);aspect-ratio:16/10">
+<svg viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%" aria-hidden="true">
+<rect width="640" height="110" fill="#1A3150"></rect>
+<path d="M0 34 H640 M0 62 H640 M0 88 H640" stroke="#223D60" stroke-width="2"></path>
+<rect y="100" width="640" height="14" fill="#0F1F33"></rect>
+<rect y="114" width="640" height="286" fill="#1F5A3E"></rect>
+<path d="M0 114 H640 V146 H0 Z M0 180 H640 V214 H0 Z M0 248 H640 V282 H0 Z" fill="#23653F"></path>
+<path d="M320 392 L540 268 Q320 150 100 268 Z" fill="#7A5638"></path>
+<path d="M320 352 L455 272 L320 200 L185 272 Z" fill="#2A7048"></path>
+<ellipse cx="320" cy="276" rx="22" ry="9" fill="#8A6442"></ellipse>
+<path d="M320 392 L-40 190 M320 392 L680 190" stroke="#E6EEF7" stroke-width="2" opacity=".7"></path>
+<rect x="450" y="266" width="12" height="8" fill="#fff" transform="rotate(-28 456 270)"></rect>
+<rect x="314" y="194" width="12" height="8" fill="#fff"></rect>
+<rect x="178" y="266" width="12" height="8" fill="#fff" transform="rotate(28 184 270)"></rect>
+<path d="M312 380 h16 v5 l-8 6 l-8 -6 z" fill="#fff"></path>
+<circle cx="306" cy="362" r="7" fill="#E6EEF7"></circle><path d="M306 369 v14 M306 372 l14 -12" stroke="#E6EEF7" stroke-width="4" stroke-linecap="round"></path>
+<path class="hxTrail" d="M322 362 Q 420 120 520 104" fill="none" stroke="#FDE68A" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 9"></path>
+<circle class="hxBall" cx="520" cy="104" r="7" fill="#fff"></circle>
+<path d="M213 0 V400 M427 0 V400 M0 133 H640 M0 267 H640" stroke="#fff" stroke-width="1" opacity=".1"></path>
+</svg>
+<div class="hxFocus" style="position:absolute;left:48%;top:89%;width:16%;height:22%;transform:translate(-50%,-50%);border:2px solid #FDE68A;border-radius:8px"></div>
+<div style="position:absolute;top:16px;left:16px;display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;background:rgba(6,14,26,.7);font-size:12px;font-weight:800;letter-spacing:.08em;color:#fff"><span class="recLight" style="width:9px;height:9px;border-radius:50%;background:#f43f5e;box-shadow:0 0 12px #f43f5e"></span>REC 01:12:44</div>
+<div style="position:absolute;top:16px;right:16px;display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;background:rgba(6,14,26,.7);font-size:12px;font-weight:800;letter-spacing:.08em;color:#7dd3fc"><span class="recLight" style="width:8px;height:8px;border-radius:50%;background:#38bdf8"></span>ANALYZING</div>
+<div style="position:absolute;right:16px;top:20%;display:flex;flex-direction:column;gap:10px">
+<div class="hxC1" style="background:rgba(6,14,26,.86);border:1px solid #2A5A86;border-radius:12px;padding:10px 14px;min-width:150px"><div style="font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8DA3BC">Exit velocity</div><div class="h" style="font-size:30px;color:#fff">103.2 <span style="font-size:15px;color:#8DA3BC">MPH</span></div></div>
+<div class="hxC2" style="background:rgba(6,14,26,.86);border:1px solid #2A5A86;border-radius:12px;padding:10px 14px;min-width:150px"><div style="font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8DA3BC">Result</div><div class="h" style="font-size:30px;color:#fff">Line drive</div></div>
+<div class="hxC3" style="background:rgba(6,14,26,.86);border:1px solid #2A5A86;border-radius:12px;padding:10px 14px;min-width:150px"><div style="font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8DA3BC">Direction</div><div class="h" style="font-size:30px;color:{{accent}}">Pull side</div></div>
+</div>
+<div class="hxBar" style="position:absolute;left:16px;right:16px;bottom:16px;display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:14px;background:rgba(6,14,26,.9);border:1px solid #2A5A86">
+<img src="/assets/img/joe-larsen.jpg" alt="" style="width:44px;height:44px;border-radius:10px;object-fit:cover">
+<div style="flex:1;min-width:0"><div style="font-weight:700;color:#fff">Joe Larsen · 3B / SS</div><div style="font-size:13px;color:#34D399;font-weight:600">✓ Profile updated · new personal best</div></div>
+<div style="width:50px;height:50px;border-radius:50%;border:3px solid {{accent}};display:grid;place-items:center"><span class="h" style="font-size:22px;color:#fff">83</span></div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- PROOF STRIP -->
+<section style="border-top-width: 3px; border-top-style: solid; border-top-color: #16273D; border-bottom-width: 3px; border-bottom-style: solid; border-bottom-color: #16273D; background: #0A1728; border-color: #4fb8ff; border-right-width: 0px; border-left-width: 0px; border-style: solid">
+<div style="max-width:1680px;margin:0 auto;padding:28px clamp(20px,4vw,72px);display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:24px">
+<div><div style="font-weight:700;color:#fff">Reviewed by an MLB-experienced analyst</div><div style="font-size:14px;color:#8DA3BC">Every report, verified with experience</div></div>
+<div><div style="font-weight:700;color:#fff">Every stat backed by video</div><div style="font-size:14px;color:#8DA3BC">See the plays behind the numbers</div></div>
+<div><div style="font-weight:700;color:#fff">Phone-only setup</div><div style="font-size:14px;color:#8DA3BC">If you have a phone, you have the setup.</div></div>
+<div><div style="font-weight:700;color:#fff">The whole roster on one platform</div><div style="font-size:14px;color:#8DA3BC">Coaches, players and families see the same data</div></div>
+</div>
+</section>
+
+<!-- PATHS -->
+
+
+<!-- HOW -->
+<section id="paths" style="max-width:1680px;margin:0 auto;padding:clamp(64px,7vw,120px) clamp(20px,4vw,72px);display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:14px;max-width:720px">
+<div style="font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:{{accent}}">Who it's for</div>
+<h2 class="h" style="font-size:clamp(52px,4.8vw,76px);color:#fff">Built for the people who run the game.</h2>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:24px">
+<article class="card" style="background:#0D1C30;border:1px solid #1E3654;border-radius:14px;padding:32px;display:flex;flex-direction:column;gap:18px">
+<div class="h" style="font-size:15px;color:{{accent}};letter-spacing:.1em">Tournament directors</div>
+<h3 class="h" style="font-size:40px;color:#fff">ANALYTICS FOR EVERY ENTRY.</h3>
+<p style="margin:0;color:#B5C4D6">Every team leaves with real analytics, not just a scorebook. It's more than a tournament; it's an opportunity for real growth. Your event becomes the one teams want to play in.</p>
+<ul style="margin:0;padding-left:20px;color:#C4D2E3;display:flex;flex-direction:column;gap:6px"><li>Games filmed on a phone</li><li>Player reports for every team</li><li>Pro Day add-ons at your event</li></ul>
+<a href="/tournaments/" style="margin-top:auto;font-weight:700;padding:12px 0">Bring it to your tournament →</a>
+</article>
+<article class="card" style="background:#0D1C30;border:1px solid #1E3654;border-radius:14px;padding:32px;display:flex;flex-direction:column;gap:18px">
+<div class="h" style="font-size:15px;color:{{accent}};letter-spacing:.1em">Coaches &amp; programs</div>
+<h3 class="h" style="font-size:40px;color:#fff">A staff analyst for your whole roster.</h3>
+<p style="margin:0;color:#B5C4D6">Season-long stats by player and position. See who's improving, what to work on and what to show recruiters.</p>
+<ul style="margin:0;padding-left:20px;color:#C4D2E3;display:flex;flex-direction:column;gap:6px"><li>Custom season plans for your roster</li><li>Team and player reports</li><li>Shareable recruiting profiles</li></ul>
+<a href="/book-a-demo/" style="margin-top:auto;font-weight:700;padding:12px 0">Book a demo →</a>
+</article>
+<article class="card" style="background:#0D1C30;border:1px solid #1E3654;border-radius:14px;padding:32px;display:flex;flex-direction:column;gap:18px">
+<div class="h" style="font-size:15px;color:{{accent}};letter-spacing:.1em">Training facilities</div>
+<h3 class="h" style="font-size:40px;color:#fff">Stats for your teams. Pro Days in your building.</h3>
+<p style="margin:0;color:#B5C4D6">Season stats for your facility's teams, plus pro-style evaluations where your athletes already train. Every athlete leaves with a profile they can share.</p>
+<ul style="margin:0;padding-left:20px;color:#C4D2E3;display:flex;flex-direction:column;gap:6px"><li>Season tracking for your teams</li><li>Pro Day events</li><li>Real metrics for coaches</li></ul>
+<a href="/facilities/" style="margin-top:auto;font-weight:700;padding:12px 0">Explore facilities →</a>
+</article>
+</div>
+</section><section id="how" style="background:#0A1728;border-top:1px solid #16273D;border-bottom:1px solid #16273D">
+<div style="max-width:1680px;margin:0 auto;padding:clamp(64px,7vw,120px) clamp(20px,4vw,72px);display:flex;flex-direction:column;gap:48px">
+<h2 class="h" style="font-size:clamp(52px,4.8vw,76px);color:#fff">Record. Submit. Track.</h2>
+<div style="display:flex;flex-wrap:wrap;gap:32px;align-items:stretch">
+<div style="flex:1 1 360px;min-width:0;display:flex;flex-direction:column;gap:14px">
+<button type="button" onClick="{{pick0}}" style="position:relative;overflow:hidden;text-align:left;font:inherit;color:inherit;cursor:pointer;background:{{bg0}};border:1px solid {{b0}};border-radius:16px;padding:26px 28px;display:flex;flex-direction:column;gap:10px;opacity:{{o0}};transition:all .35s">
+<div style="display:flex;align-items:center;gap:16px"><span class="h" style="font-size:52px;color:#4fb8ff">01</span><span class="h" style="font-size:38px;color:#fff">Record.</span></div>
+<span style="color:#B5C4D6">Capture your players during a game using a phone or available camera. No specialized equipment. No complicated setup.</span>
+<sc-if value="{{s0}}" hint-placeholder-val="{{ true }}"><span class="timer" style="position:absolute;left:0;bottom:0;height:3px;background:{{accent}}"></span></sc-if>
+</button>
+<button type="button" onClick="{{pick1}}" style="position:relative;overflow:hidden;text-align:left;font:inherit;color:inherit;cursor:pointer;background:{{bg1}};border:1px solid {{b1}};border-radius:16px;padding:26px 28px;display:flex;flex-direction:column;gap:10px;opacity:{{o1}};transition:all .35s">
+<div style="display:flex;align-items:center;gap:16px"><span class="h" style="font-size:52px;color:#4fb8ff">02</span><span class="h" style="font-size:38px;color:#fff">Submit.</span></div>
+<span style="color:#B5C4D6">Upload your footage and identify the players you want analyzed. We organize the relevant plays and performance data.</span>
+<sc-if value="{{s1}}" hint-placeholder-val="{{ false }}"><span class="timer" style="position:absolute;left:0;bottom:0;height:3px;background:{{accent}}"></span></sc-if>
+</button>
+<button type="button" onClick="{{pick2}}" style="position:relative;overflow:hidden;text-align:left;font:inherit;color:inherit;cursor:pointer;background:{{bg2}};border:1px solid {{b2}};border-radius:16px;padding:26px 28px;display:flex;flex-direction:column;gap:10px;opacity:{{o2}};transition:all .35s">
+<div style="display:flex;align-items:center;gap:16px"><span class="h" style="font-size:52px;color:#4fb8ff">03</span><span class="h" style="font-size:38px;color:#fff">Track.</span></div>
+<span style="color:#B5C4D6">Receive video-backed analytics that help you follow progress, recognize patterns, and understand what to work on next.</span>
+<sc-if value="{{s2}}" hint-placeholder-val="{{ false }}"><span class="timer" style="position:absolute;left:0;bottom:0;height:3px;background:{{accent}}"></span></sc-if>
+</button>
+</div>
+
+<div style="flex:1.3 1 520px;min-width:0;background:#0C1D36;border:1px solid #23486F;border-radius:24px;padding:28px;display:flex;flex-direction:column;gap:22px;min-height:560px;box-shadow:0 40px 90px rgba(0,0,0,.4)">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="display:flex;align-items:center;gap:10px;color:#7dd3fc;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase"><span style="width:8px;height:8px;border-radius:50%;background:#38bdf8"></span>Step {{stepNum}} · {{stepName}}</span><div style="display:flex;gap:7px"><i style="display:block;height:4px;border-radius:99px;width:{{w0}};background:{{c0}};transition:all .35s"></i><i style="display:block;height:4px;border-radius:99px;width:{{w1}};background:{{c1}};transition:all .35s"></i><i style="display:block;height:4px;border-radius:99px;width:{{w2}};background:{{c2}};transition:all .35s"></i></div></div>
+<div class="sceneWrap" style="flex:1;display:grid;place-items:center;min-height:420px">
+
+<sc-if value="{{s0}}" hint-placeholder-val="{{ true }}">
+<div class="sceneIn" style="box-sizing:border-box;width:min(100%,560px);background:#05090F;border-radius:30px;padding:12px;box-shadow:0 0 0 2px #1E3654,0 24px 60px rgba(0,0,0,.55);position:relative">
+<div style="position:absolute;left:5px;top:50%;width:5px;height:40px;transform:translateY(-50%);border-radius:3px;background:#1E3654"></div>
+<div style="position:relative;border-radius:20px;overflow:hidden;aspect-ratio:16/9;background:#14273F">
+<svg viewBox="0 0 480 270" style="position:absolute;inset:0;width:100%;height:100%" aria-hidden="true">
+<rect x="0" y="0" width="480" height="70" fill="#1A3150"></rect>
+<rect x="0" y="62" width="480" height="10" fill="#0F1F33"></rect>
+<path d="M0 72 H480 V270 H0 Z" fill="#1F5A3E"></path>
+<path d="M0 72 H480 V96 H0 Z" fill="#23653F"></path>
+<path d="M0 120 H480 V146 H0 Z" fill="#23653F"></path>
+<path d="M0 170 H480 V196 H0 Z" fill="#23653F"></path>
+<path d="M240 262 L400 178 Q240 92 80 178 Z" fill="#7A5638"></path>
+<path d="M240 232 L340 180 L240 132 L140 180 Z" fill="#2A7048"></path>
+<ellipse cx="240" cy="182" rx="16" ry="7" fill="#8A6442"></ellipse>
+<path d="M240 262 L-40 110 M240 262 L520 110" stroke="#E6EEF7" stroke-width="1.5" opacity=".7"></path>
+<rect x="335" y="176" width="9" height="6" fill="#fff" transform="rotate(-25 339 179)"></rect>
+<rect x="236" y="128" width="9" height="6" fill="#fff"></rect>
+<rect x="136" y="176" width="9" height="6" fill="#fff" transform="rotate(25 140 179)"></rect>
+<path d="M234 254 h12 v4 l-6 4 l-6 -4 z" fill="#fff"></path>
+<circle cx="238" cy="180" r="4" fill="#E6EEF7"></circle>
+<circle class="runner" cx="248" cy="250" r="5" fill="#FDE68A"></circle>
+<path d="M160 0 V270 M320 0 V270 M0 90 H480 M0 180 H480" stroke="#fff" stroke-width="1" opacity=".12"></path>
+</svg>
+<div class="focusBox" style="position:absolute;left:51%;top:84%;width:20%;height:24%;transform:translate(-50%,-50%);border:2px solid #FDE68A;border-radius:6px"></div>
+<div style="position:absolute;top:12px;left:14px;display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:99px;background:rgba(5,9,15,.65);font-size:12px;font-weight:800;letter-spacing:.08em;color:#fff"><span class="recLight" style="width:9px;height:9px;border-radius:50%;background:#f43f5e;box-shadow:0 0 12px #f43f5e"></span>REC 00:42:17</div>
+<div style="position:absolute;top:12px;right:14px;padding:5px 10px;border-radius:99px;background:rgba(5,9,15,.65);font-size:12px;font-weight:700;color:#C4D2E3">1080p · 60fps</div>
+<div style="position:absolute;bottom:12px;left:50%;transform:translateX(-50%);padding:6px 12px;border-radius:99px;background:rgba(5,9,15,.7);font-size:12px;font-weight:600;color:#E6EEF7;white-space:nowrap">Full play in frame ✓</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{s1}}" hint-placeholder-val="{{ false }}">
+<div class="sceneIn" style="box-sizing:border-box;width:min(100%,520px);background:#0A1728;border:1px solid #23486F;border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:18px;box-shadow:0 24px 60px rgba(0,0,0,.45)">
+<div style="display:flex;align-items:center;gap:14px">
+<div style="width:84px;height:52px;border-radius:8px;background:#1F5A3E;position:relative;overflow:hidden;flex:none"><div style="position:absolute;inset:0;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg></div><span style="position:absolute;right:4px;bottom:3px;font-size:10px;font-weight:700;color:#fff;background:rgba(0,0,0,.55);padding:1px 4px;border-radius:4px">2:14:08</span></div>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Varsity_Game_06_full.mp4</span><span style="font-size:13px;color:#8DA3BC">1.2 GB · Uploaded from phone</span></div>
+<div style="position:relative;width:86px;height:20px;font-size:13px;font-weight:700;text-align:right"><span class="fadeOut" style="position:absolute;right:0;color:#8DA3BC">Uploading…</span><span class="fadeIn" style="position:absolute;right:0;color:#34D399">Complete</span></div>
+</div>
+<div style="height:8px;border-radius:99px;background:#1E293B;overflow:hidden"><span class="fillBar" style="display:block;height:100%;border-radius:99px;background:#38bdf8;box-shadow:0 0 18px rgba(56,189,248,.6)"></span></div>
+<div style="display:flex;flex-direction:column;gap:10px">
+<span style="font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#8DA3BC">Tag players</span>
+<div style="display:flex;flex-wrap:wrap;gap:8px">
+<span class="chipIn" style="padding:8px 12px;border-radius:99px;background:#12304F;border:1px solid #2A5A86;color:#E0F2FE;font-size:14px;font-weight:600;animation-delay:2s">#12 · 3B/SS</span>
+<span class="chipIn" style="padding:8px 12px;border-radius:99px;background:#12304F;border:1px solid #2A5A86;color:#E0F2FE;font-size:14px;font-weight:600;animation-delay:2.2s">#7 · C</span>
+<span class="chipIn" style="padding:8px 12px;border-radius:99px;background:#12304F;border:1px solid #2A5A86;color:#E0F2FE;font-size:14px;font-weight:600;animation-delay:2.4s">#24 · CF</span>
+<span class="chipIn" style="padding:8px 12px;border-radius:99px;background:#12304F;border:1px solid #2A5A86;color:#E0F2FE;font-size:14px;font-weight:600;animation-delay:2.6s">#18 · RHP</span>
+<span class="chipIn" style="padding:8px 12px;border-radius:99px;border:1px dashed #2A5A86;color:#8DA3BC;font-size:14px;font-weight:600;animation-delay:2.8s">+ 10 more</span>
+</div>
+</div>
+<div class="chipIn" style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.35);color:#D1FAE5;font-weight:600;animation-delay:3.1s"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#34D399" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Game footage ready · analysis started</div>
+</div>
+</sc-if>
+
+<sc-if value="{{s2}}" hint-placeholder-val="{{ false }}">
+<div class="sceneIn" style="box-sizing:border-box;width:min(100%,540px);background:#0A1728;border:1px solid #23486F;border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:16px;box-shadow:0 24px 60px rgba(0,0,0,.45)">
+<div style="display:flex;align-items:center;gap:12px">
+<img src="/assets/img/joe-larsen.jpg" alt="" style="width:44px;height:44px;border-radius:10px;object-fit:cover">
+<div style="flex:1;display:flex;flex-direction:column"><span class="h" style="font-size:24px;color:#fff">Joe Larsen</span><span style="font-size:13px;color:#8DA3BC">3B / SS · Season to date</span></div>
+<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;width:56px;height:56px;border-radius:50%;border:3px solid {{accent}}"><span class="h" style="font-size:24px;color:#fff;line-height:1">83</span><span style="font-size:9px;color:#8DA3BC;letter-spacing:.08em">OVR</span></div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+<div class="tileIn" style="background:#0D1C30;border:1px solid #1E3654;border-radius:12px;padding:12px"><div class="h" style="font-size:30px;color:#fff">103.2</div><div style="font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#94A3B8">Max exit velo</div><div style="margin-top:6px;font-size:12px;font-weight:700;color:#34D399">▲ 16.1 since Mar</div></div>
+<div class="tileIn" style="background:#0D1C30;border:1px solid #1E3654;border-radius:12px;padding:12px;animation-delay:.12s"><div class="h" style="font-size:30px;color:#fff">6.78</div><div style="font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#94A3B8">60-yard (s)</div><div style="margin-top:6px;font-size:12px;font-weight:700;color:#8DA3BC">Speed</div></div>
+<div class="tileIn" style="background:#0D1C30;border:1px solid #1E3654;border-radius:12px;padding:12px;animation-delay:.24s"><div class="h" style="font-size:30px;color:#fff">77%</div><div style="font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#94A3B8">Contact</div><div style="margin-top:6px;font-size:12px;font-weight:700;color:#8DA3BC">21 events</div></div>
+</div>
+<div style="background:#0D1C30;border:1px solid #1E3654;border-radius:12px;padding:14px 14px 8px">
+<div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8DA3BC"><span>Max exit velocity</span><span style="color:#38bdf8">103.2 mph</span></div>
+<svg viewBox="0 0 300 90" style="width:100%;height:auto;display:block" role="img" aria-label="Max exit velocity rose from 87.1 mph in March to 103.2 mph in July">
+<path d="M0 30 H300 M0 60 H300" stroke="#1E3654" stroke-width="1"></path>
+<polygon class="areaIn" points="6,74 104,48 202,18 294,19 294,86 6,86" fill="#38bdf8" opacity=".12"></polygon>
+<polyline class="drawLine" points="6,74 104,48 202,18 294,19" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></polyline>
+<circle class="tileIn" cx="294" cy="19" r="5" fill="#38bdf8" style="animation-delay:1.3s"></circle>
+</svg>
+<div style="display:flex;justify-content:space-between;font-size:10px;color:#8DA3BC;padding-top:2px"><span>MAR</span><span>JUL</span></div>
+</div>
+</div>
+</sc-if>
+
+</div>
+<div style="display:flex;align-items:center;gap:14px;padding-top:18px;border-top:1px solid #1E3654"><div style="display:grid;gap:3px"><strong style="color:#fff;font-size:19px">{{capTitle}}</strong><span style="color:#CBD5E1;font-size:14px">{{capText}}</span></div></div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- REPORT -->
+<section id="report" style="max-width:1680px;margin:0 auto;padding:clamp(64px,7vw,120px) clamp(20px,4vw,72px);display:flex;flex-wrap:wrap;gap:56px;align-items:center">
+<div style="flex:1 1 400px;min-width:0;display:flex;flex-direction:column;gap:20px">
+<div style="font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:{{accent}}">What you get</div>
+<h2 class="h" style="font-size:clamp(52px,4.8vw,76px);color:#fff">A pro-style profile for every player.</h2>
+<p style="margin:0;color:#B5C4D6;font-size:18px">Each player gets one public profile: performance metrics organized by hitting, pitching, running and defense, season-long trends alongside event and Pro Day results, backed by video. Easy to view. Easy to share with coaches and recruiters.</p>
+<a href="https://www.diamondmetrics.ai/p/joe-larsen" style="font-weight:700;padding:12px 0;font-size:17px">Explore the full sample profile →</a>
+</div>
+<div style="flex:1.4 1 640px;min-width:0;background:#0D1C30;border:1px solid #1E3654;border-radius:16px;padding:28px;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;flex-wrap:wrap;gap:24px;align-items:center">
+<img src="/assets/img/joe-larsen.jpg" alt="Sample player profile photo" style="width:112px;height:112px;border-radius:14px;object-fit:cover;border:2px solid #1E3654">
+<div style="flex:1 1 220px;display:flex;flex-direction:column;gap:6px">
+<div style="font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:{{accent}}">Sample player profile</div>
+<div class="h" style="font-size:44px;color:#fff">Joe Larsen</div>
+<div style="color:#B5C4D6;font-size:15px">3B / SS · Class of 2027 · 5'10" · 170 lbs · R/R</div>
+</div>
+<div style="width:112px;height:112px;border-radius:50%;border:3px solid {{accent}};display:flex;flex-direction:column;align-items:center;justify-content:center">
+<div class="h" style="font-size:48px;color:#fff">83</div><div style="font-size:11px;color:#8DA3BC;text-transform:uppercase;letter-spacing:.1em">Overall</div>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px"><div style="background:#0A1728;border:1px solid #1E3654;border-radius:10px;padding:14px 16px"><div class="h" style="font-size:34px;color:#fff">103.2<span style="font-size:16px;color:#8DA3BC;margin-left:4px">mph</span></div><div style="font-size:12px;color:#8DA3BC;text-transform:uppercase;letter-spacing:.08em">Max exit velocity</div></div><div style="background:#0A1728;border:1px solid #1E3654;border-radius:10px;padding:14px 16px"><div class="h" style="font-size:34px;color:#fff">85.3<span style="font-size:16px;color:#8DA3BC;margin-left:4px">mph</span></div><div style="font-size:12px;color:#8DA3BC;text-transform:uppercase;letter-spacing:.08em">Avg exit velocity</div></div><div style="background:#0A1728;border:1px solid #1E3654;border-radius:10px;padding:14px 16px"><div class="h" style="font-size:34px;color:#fff">39<span style="font-size:16px;color:#8DA3BC;margin-left:4px">%</span></div><div style="font-size:12px;color:#8DA3BC;text-transform:uppercase;letter-spacing:.08em">Hard hit</div></div><div style="background:#0A1728;border:1px solid #1E3654;border-radius:10px;padding:14px 16px"><div class="h" style="font-size:34px;color:#fff">77<span style="font-size:16px;color:#8DA3BC;margin-left:4px">%</span></div><div style="font-size:12px;color:#8DA3BC;text-transform:uppercase;letter-spacing:.08em">Contact</div></div><div style="background:#0A1728;border:1px solid #1E3654;border-radius:10px;padding:14px 16px"><div class="h" style="font-size:34px;color:#fff">28.6<span style="font-size:16px;color:#8DA3BC;margin-left:4px">ft/s</span></div><div style="font-size:12px;color:#8DA3BC;text-transform:uppercase;letter-spacing:.08em">Sprint speed</div></div><div style="background:#0A1728;border:1px solid #1E3654;border-radius:10px;padding:14px 16px"><div class="h" style="font-size:34px;color:#fff">6.78<span style="font-size:16px;color:#8DA3BC;margin-left:4px">s</span></div><div style="font-size:12px;color:#8DA3BC;text-transform:uppercase;letter-spacing:.08em">60-yard dash</div></div><div style="background:#0A1728;border:1px solid #1E3654;border-radius:10px;padding:14px 16px"><div class="h" style="font-size:34px;color:#fff">89<span style="font-size:16px;color:#8DA3BC;margin-left:4px">mph</span></div><div style="font-size:12px;color:#8DA3BC;text-transform:uppercase;letter-spacing:.08em">Arm strength</div></div></div>
+<div style="display:flex;flex-wrap:wrap;gap:28px">
+<div style="flex:1 1 280px;display:flex;flex-direction:column;gap:12px">
+<div style="font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#8DA3BC">Player attributes</div>
+<div style="display:grid;grid-template-columns:96px minmax(0,1fr) 32px;gap:12px;align-items:center;font-size:13px;color:#C4D2E3;text-transform:uppercase;letter-spacing:.06em"><span>Power</span><div style="height:8px;background:#16273D;border-radius:4px;overflow:hidden"><div style="height:100%;width:95%;background:{{accent}};border-radius:4px"></div></div><span style="font-weight:700;color:#fff;text-align:right">95</span></div><div style="display:grid;grid-template-columns:96px minmax(0,1fr) 32px;gap:12px;align-items:center;font-size:13px;color:#C4D2E3;text-transform:uppercase;letter-spacing:.06em"><span>Contact</span><div style="height:8px;background:#16273D;border-radius:4px;overflow:hidden"><div style="height:100%;width:70%;background:{{accent}};border-radius:4px"></div></div><span style="font-weight:700;color:#fff;text-align:right">70</span></div><div style="display:grid;grid-template-columns:96px minmax(0,1fr) 32px;gap:12px;align-items:center;font-size:13px;color:#C4D2E3;text-transform:uppercase;letter-spacing:.06em"><span>Speed</span><div style="height:8px;background:#16273D;border-radius:4px;overflow:hidden"><div style="height:100%;width:82%;background:{{accent}};border-radius:4px"></div></div><span style="font-weight:700;color:#fff;text-align:right">82</span></div><div style="display:grid;grid-template-columns:96px minmax(0,1fr) 32px;gap:12px;align-items:center;font-size:13px;color:#C4D2E3;text-transform:uppercase;letter-spacing:.06em"><span>Arm</span><div style="height:8px;background:#16273D;border-radius:4px;overflow:hidden"><div style="height:100%;width:85%;background:{{accent}};border-radius:4px"></div></div><span style="font-weight:700;color:#fff;text-align:right">85</span></div><div style="display:grid;grid-template-columns:96px minmax(0,1fr) 32px;gap:12px;align-items:center;font-size:13px;color:#C4D2E3;text-transform:uppercase;letter-spacing:.06em"><span>Defense</span><div style="height:8px;background:#16273D;border-radius:4px;overflow:hidden"><div style="height:100%;width:78%;background:{{accent}};border-radius:4px"></div></div><span style="font-weight:700;color:#fff;text-align:right">78</span></div><div style="display:grid;grid-template-columns:96px minmax(0,1fr) 32px;gap:12px;align-items:center;font-size:13px;color:#C4D2E3;text-transform:uppercase;letter-spacing:.06em"><span>Athleticism</span><div style="height:8px;background:#16273D;border-radius:4px;overflow:hidden"><div style="height:100%;width:81%;background:{{accent}};border-radius:4px"></div></div><span style="font-weight:700;color:#fff;text-align:right">81</span></div>
+</div>
+<div style="flex:1 1 280px;display:flex;flex-direction:column;gap:12px">
+<div style="font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#8DA3BC">Max exit velocity over time</div>
+<svg viewBox="-6 -6 282 104" style="width:100%;height:auto" role="img" aria-label="Max exit velocity rose from 87.1 mph in March to 103.2 mph in July">
+<polyline points="0,71.6 90,38.8 180,6.0 270,7.2" fill="none" stroke="{{accent}}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></polyline>
+<circle cx="270" cy="7.2" r="5" fill="{{accent}}"></circle>
+<text x="0" y="98" fill="#8DA3BC" font-size="10">MAR · 87.1</text><text x="270" y="98" fill="#8DA3BC" font-size="10" text-anchor="end">JUL · 103.2</text>
+</svg>
+</div>
+</div>
+</div>
+</section>
+
+<!-- QUOTE -->
+
+
+<!-- FAMILIES -->
+<section id="families" style="max-width:1680px;margin:0 auto;padding:0 clamp(20px,4vw,72px) 96px">
+<div style="background:#0D1C30;border:1px solid #1E3654;border-radius:14px;padding:40px;display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between">
+<div style="flex:1 1 480px;display:flex;flex-direction:column;gap:8px"><h2 class="h" style="font-size:44px;color:#fff">Played in a tournament we covered?</h2><p style="margin:0;color:#B5C4D6">Find your player's base stats, then upgrade to a full season profile you can share with coaches and recruiters.</p></div>
+<div style="display:flex;flex-wrap:wrap;gap:12px"><a href="#" style="background:{{accent}};color:#04101E;font-weight:700;padding:14px 22px;border-radius:8px">Find your player</a><a href="#" style="border:1.5px solid #2B4566;color:#fff;font-weight:600;padding:14px 22px;border-radius:8px">Player packages</a></div>
+</div>
+</section>
+
+<!-- CTA -->
+<section id="demo" style="background:#0A1728;border-top:1px solid #16273D">
+<div style="max-width:1680px;margin:0 auto;padding:clamp(64px,7vw,120px) clamp(20px,4vw,72px);display:flex;flex-wrap:wrap;gap:56px">
+<div style="flex:1 1 420px;display:flex;flex-direction:column;gap:18px">
+<h2 class="h" style="font-size:clamp(60px,5.4vw,86px);color:#fff">Put real numbers behind your roster.</h2>
+<p style="margin:0;color:#B5C4D6;font-size:18px">Tell us about your tournament, team or facility, and we'll walk you through a real report.</p>
+<div style="color:#8DA3BC;font-size:15px">info@diamondmetrics.ai · Utah, United States</div>
+</div>
+<form style="flex:1 1 460px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px">
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;color:#C4D2E3">Name<input type="text" style="background:#0D1C30;border:1px solid #2B4566;border-radius:8px;padding:13px;color:#fff;font:inherit"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;color:#C4D2E3">Email<input type="email" style="background:#0D1C30;border:1px solid #2B4566;border-radius:8px;padding:13px;color:#fff;font:inherit"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;color:#C4D2E3">Organization<input type="text" style="background:#0D1C30;border:1px solid #2B4566;border-radius:8px;padding:13px;color:#fff;font:inherit"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;color:#C4D2E3">I run a…<select style="background:#0D1C30;border:1px solid #2B4566;border-radius:8px;padding:13px;color:#fff;font:inherit"><option>Tournament</option><option>Team or program</option><option>Training facility</option><option>Other</option></select></label>
+<button type="button" data-dm-submit style="grid-column:1 / -1;background:{{accent}};color:#04101E;font-weight:700;border:0;border-radius:8px;padding:13px;font:inherit;font-size:19px;font-weight:800;cursor:pointer">Book a demo</button>
+</form>
+</div>
+</section>
+
+<footer style="border-top:1px solid #16273D;background:#060E1A"><div style="max-width:1680px;margin:0 auto;padding:clamp(48px,5vw,72px) clamp(20px,4vw,72px) 28px;display:flex;flex-direction:column;gap:48px"><div style="display:flex;flex-wrap:wrap;gap:48px;justify-content:space-between"><div style="flex:1 1 280px;max-width:380px;display:flex;flex-direction:column;gap:16px"><a href="/" style="display:flex;align-items:center;gap:12px;color:#fff"><svg width="44" height="44" viewBox="0 0 120 120" aria-hidden="true"><path d="M60 10 C82 10, 100 20, 110 36 L90 56 L60 88 L30 56 L10 36 C20 20, 38 10, 60 10 Z" fill="none" stroke="#38bdf8" stroke-width="5"></path><polygon points="60,34 82,56 60,78 38,56" fill="none" stroke="#38bdf8" stroke-width="4"></polygon><circle cx="60" cy="86" r="5" fill="#7dd3fc"></circle><circle cx="60" cy="56" r="11" fill="#e0f2fe"></circle><circle cx="60" cy="56" r="6" fill="#94a3b8"></circle><path d="M28 34 C42 22, 78 20, 94 34" fill="none" stroke="#38bdf8" stroke-width="7" stroke-linecap="round" opacity="0.9"></path></svg><span style="display:flex;flex-direction:column"><span style="font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:20px;color:#fff;white-space:nowrap">Diamond Metrics</span><span style="font-family:Arial,Helvetica,sans-serif;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#7dd3fc">Sports Analytics</span></span></a><p style="margin:0;color:#8DA3BC">Pro-level stats from standard game video. Built to be seen.</p><a href="https://www.instagram.com/diamondmetrics.ai/" aria-label="Diamond Metrics on Instagram" style="display:inline-flex;align-items:center;gap:8px;color:#C4D2E3;font-weight:600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1" fill="currentColor"></circle></svg>@diamondmetrics.ai</a><a href="/book-a-demo/" style="align-self:flex-start;background:{accent};color:#04101E;font-weight:800;padding:11px 22px;border-radius:8px;font-size:17px">Book a demo</a></div><div style="display:flex;flex-wrap:wrap;gap:40px 56px"><div style="display:flex;flex-direction:column;gap:8px;min-width:160px"><div style="font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#7E93AB;margin-bottom:6px">Who it's for</div><a href="/tournaments/" style="color:#C4D2E3;padding:4px 0">Tournaments</a><a href="/programs/" style="color:#C4D2E3;padding:4px 0">Coaches &amp; Programs</a><a href="/facilities/" style="color:#C4D2E3;padding:4px 0">Facilities</a><a href="/families/" style="color:#C4D2E3;padding:4px 0">For Families</a></div><div style="display:flex;flex-direction:column;gap:8px;min-width:160px"><div style="font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#7E93AB;margin-bottom:6px">Product</div><a href="/how-it-works/" style="color:#C4D2E3;padding:4px 0">How It Works</a><a href="/sample-profile/" style="color:#C4D2E3;padding:4px 0">Sample Profile</a><a href="https://www.diamondmetrics.ai/pricing" style="color:#C4D2E3;padding:4px 0">Pricing</a><a href="/blog/" style="color:#C4D2E3;padding:4px 0">Playbook</a></div><div style="display:flex;flex-direction:column;gap:8px;min-width:160px"><div style="font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#7E93AB;margin-bottom:6px">Contact</div><a href="/book-a-demo/" style="color:#C4D2E3;padding:4px 0">Book a demo</a><a href="mailto:info@diamondmetrics.ai" style="color:#C4D2E3;padding:4px 0">info@diamondmetrics.ai</a><a href="mailto:support@diamondmetrics.ai" style="color:#C4D2E3;padding:4px 0">support@diamondmetrics.ai</a><a href="https://www.diamondmetrics.ai/login" style="color:#C4D2E3;padding:4px 0">Sign in</a></div></div></div><div style="display:flex;flex-wrap:wrap;gap:16px 28px;justify-content:space-between;padding-top:24px;border-top:1px solid #16273D;font-size:14px;color:#7E93AB"><span>© 2026 Diamond Metrics · Utah, United States</span><span style="display:flex;gap:24px"><a href="/privacy" style="color:#7E93AB">Privacy policy</a><a href="#" style="color:#7E93AB">Terms of service</a></span></div></div></footer>
+</div>
+</template>
+<script type="text/x-dm-logic" id="dm-logic">
+class Component extends DCLogic {
+componentDidMount() { this.start(); }
+componentWillUnmount() { clearInterval(this.t); }
+start() {
+clearInterval(this.t);
+if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+this.t = setInterval(() => this.setState({ step: (((this.state && this.state.step) || 0) + 1) % 3 }), 4200);
+}
+pick(i) { this.setState({ step: i }); this.start(); }
+renderVals() {
+const accent = this.props.accent ?? '#3BAEF7';
+const st = (this.state && this.state.step) || 0;
+const caps = [['Any phone. Any field.', 'Keep the whole play in frame and you have the setup.'], ['Upload and tag.', 'Send the game and tell us which players to analyze.'], ['Every player, every game.', 'Stats backed by video, building all season long.']];
+const names = ['Record', 'Submit', 'Track'];
+const v = { accent: accent, stepNum: '0' + (st + 1), stepName: names[st], capTitle: caps[st][0], capText: caps[st][1] };
+[0, 1, 2].forEach((i) => {
+const on = i === st;
+v['s' + i] = on; v['b' + i] = on ? accent : '#1E3654'; v['o' + i] = on ? 1 : 0.55; v['bg' + i] = on ? '#10243F' : '#0D1C30';
+v['w' + i] = on ? '42px' : '28px'; v['c' + i] = on ? '#38bdf8' : '#334155';
+v['pick' + i] = () => this.pick(i);
+});
+v.menuOpen = !!(this.state && this.state.menuOpen); v.menuClosed = !v.menuOpen; v.toggleMenu = () => this.setState({ menuOpen: !(this.state && this.state.menuOpen) });
+return v;
+}
+}
+</script>
+<noscript><style>#dm-root{display:block}</style></noscript>
+</body>
 </html>
