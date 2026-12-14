@@ -103,6 +103,7 @@ Without it, the same events still appear in the structured log as
 |---|---|---|
 | `RESEND_API_KEY` | — | Activates transactional email; without it events are recorded in-app only |
 | `DM_EMAIL_FROM` | — | Verified sender address |
+| `DM_CONTACT_TO` | `info@diamondmetrics.ai` | Recipient of website inquiries (`POST /api/public/contact`, the marketing site's demo forms), with the visitor as Reply-To. Without email configured the route answers 503 and the site opens the visitor's email app instead |
 
 ### Customer footage intake (§3.17)
 | Variable | Default | Purpose |
