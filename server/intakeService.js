@@ -345,9 +345,11 @@ function defaultOwner(db) {
   return Number.isInteger(id) && db.prepare('SELECT 1 FROM admins WHERE id = ? AND active = 1').get(id) ? id : null;
 }
 
-export function submitSubmission(db, sub, account) {
+// `missing` lets a caller with its own rules (a facility game) say what is
+// still needed; everything after the check is the same hand-off.
+export function submitSubmission(db, sub, account, { missing: precomputed = null } = {}) {
   if (sub.status !== 'draft') fail('This submission was already sent.', 409);
-  const missing = readiness(db, sub, account);
+  const missing = precomputed ?? readiness(db, sub, account);
   if (missing.length) fail(`Before you submit: ${missing.map(m => m.text).join(' ')}`, 400, { missing });
   const athletes = athletesOf(db, sub.id);
   const unresolved = athletes.some(a => a.resolution === 'pending');

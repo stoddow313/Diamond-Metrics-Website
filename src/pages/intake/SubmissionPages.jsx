@@ -94,7 +94,7 @@ const PLAN = {
   complete: { done: 4, active: null },
 };
 
-function Progress({ sub }) {
+export function Progress({ sub }) {
   const key = sub.status.key;
   if (['closed', 'declined'].includes(key) || sub.kind === 'inquiry') return null;
   const record = sub.status.game_record;   // set once a Command job exists
@@ -127,7 +127,7 @@ function Progress({ sub }) {
   );
 }
 
-function Results({ results }) {
+export function Results({ results }) {
   if (!results) return null;
   if (results.athletes.length === 0) {
     return <Card className="p-5"><SectionTitle>Results</SectionTitle><p className="text-sm" style={muted}>Results appear once the athletes in this game are confirmed.</p></Card>;

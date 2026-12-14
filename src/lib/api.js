@@ -245,6 +245,62 @@ export const api = {
   intakeRequestDeletion: (pid, note) => request(`/api/intake/submissions/${pid}/deletion-request`, { method: 'POST', body: { note } }),
   intakeRequestAccountDeletion: (note) => request('/api/intake/account/deletion-request', { method: 'POST', body: { note } }),
 
+  // Facility upload workspaces (server/facilityRoutes.js): /facility/{slug}
+  facility: (slug) => request(`/api/facility/${encodeURIComponent(slug)}`),
+  facilityTeam: (slug, teamId) => request(`/api/facility/${encodeURIComponent(slug)}/teams/${teamId}`),
+  facilityParseRoster: (slug, text) => request(`/api/facility/${encodeURIComponent(slug)}/roster/parse`, { method: 'POST', body: { text } }),
+  facilityAddPlayers: (slug, teamId, players) => request(`/api/facility/${encodeURIComponent(slug)}/teams/${teamId}/roster`, { method: 'POST', body: { players } }),
+  facilityUpdatePlayer: (slug, id, fields) => request(`/api/facility/${encodeURIComponent(slug)}/roster/${id}`, { method: 'PUT', body: fields }),
+  facilityRemovePlayer: (slug, id) => request(`/api/facility/${encodeURIComponent(slug)}/roster/${id}`, { method: 'DELETE' }),
+  facilityRestorePlayer: (slug, id) => request(`/api/facility/${encodeURIComponent(slug)}/roster/${id}/restore`, { method: 'POST' }),
+  facilityCreateEvent: (slug, body) => request(`/api/facility/${encodeURIComponent(slug)}/events`, { method: 'POST', body }),
+  facilityUpdateEvent: (slug, id, body) => request(`/api/facility/${encodeURIComponent(slug)}/events/${id}`, { method: 'PUT', body }),
+  facilityGames: (slug, params = {}) => request(`/api/facility/${encodeURIComponent(slug)}/games${query(params)}`),
+  facilityCreateGame: (slug, body) => request(`/api/facility/${encodeURIComponent(slug)}/games`, { method: 'POST', body }),
+  facilityGame: (slug, id) => request(`/api/facility/${encodeURIComponent(slug)}/games/${id}`),
+  facilitySaveGame: (slug, id, body) => request(`/api/facility/${encodeURIComponent(slug)}/games/${id}`, { method: 'PUT', body }),
+  facilityGameTerms: (slug, id) => request(`/api/facility/${encodeURIComponent(slug)}/games/${id}/terms`),
+  facilityAcceptRights: (slug, id, body) => request(`/api/facility/${encodeURIComponent(slug)}/games/${id}/rights`, { method: 'POST', body }),
+  facilitySubmitGame: (slug, id) => request(`/api/facility/${encodeURIComponent(slug)}/games/${id}/submit`, { method: 'POST' }),
+  facilityDiscardGame: (slug, id) => request(`/api/facility/${encodeURIComponent(slug)}/games/${id}/discard`, { method: 'POST' }),
+  facilityReply: (slug, id, message) => request(`/api/facility/${encodeURIComponent(slug)}/games/${id}/reply`, { method: 'POST', body: { message } }),
+  facilityAddUser: (slug, body) => request(`/api/facility/${encodeURIComponent(slug)}/users`, { method: 'POST', body }),
+  facilityUpdateUser: (slug, id, role) => request(`/api/facility/${encodeURIComponent(slug)}/users/${id}`, { method: 'PUT', body: { role } }),
+  facilityRemoveUser: (slug, id) => request(`/api/facility/${encodeURIComponent(slug)}/users/${id}`, { method: 'DELETE' }),
+  facilityReissueUser: (slug, id) => request(`/api/facility/${encodeURIComponent(slug)}/users/${id}/reissue`, { method: 'POST' }),
+  facilityMemberships: () => request('/api/facility-memberships'),
+  // The same resumable upload engine as intake, on a facility game's routes.
+  facilityUploads: (slug, gameId) => {
+    const base = `/api/facility/${encodeURIComponent(slug)}`;
+    return {
+      register: meta => request(`${base}/games/${gameId}/files`, { method: 'POST', body: meta }),
+      presign: (fileId, uploadId, partNumber) => request(`${base}/files/${fileId}/parts/presign`, { method: 'POST', body: { uploadId, partNumber } }),
+      putLocal: (fileId, partNumber, blob) => postRawPart(`${base}/files/${fileId}/parts/${partNumber}`, blob),
+      complete: (fileId, uploadId, parts) => request(`${base}/files/${fileId}/complete`, { method: 'POST', body: { uploadId, parts } }),
+      pause: fileId => request(`${base}/files/${fileId}/pause`, { method: 'POST' }),
+      remove: fileId => request(`${base}/files/${fileId}`, { method: 'DELETE' }),
+    };
+  },
+  // Command → Facilities (server/facilityCommandRoutes.js)
+  commandFacilities: () => request('/api/command/facilities'),
+  commandCreateFacility: (body) => request('/api/command/facilities', { method: 'POST', body }),
+  commandFacility: (id) => request(`/api/command/facilities/${id}`),
+  commandUpdateFacility: (id, body) => request(`/api/command/facilities/${id}`, { method: 'PUT', body }),
+  commandFacilityAddUser: (id, body) => request(`/api/command/facilities/${id}/users`, { method: 'POST', body }),
+  commandFacilityUpdateUser: (userId, role) => request(`/api/command/facility-users/${userId}`, { method: 'PUT', body: { role } }),
+  commandFacilityRemoveUser: (userId) => request(`/api/command/facility-users/${userId}`, { method: 'DELETE' }),
+  commandFacilityReissueUser: (userId) => request(`/api/command/facility-users/${userId}/reissue`, { method: 'POST' }),
+  commandFacilityAddTeam: (id, body) => request(`/api/command/facilities/${id}/teams`, { method: 'POST', body }),
+  commandFacilityRemoveTeam: (id, teamId) => request(`/api/command/facilities/${id}/teams/${teamId}`, { method: 'DELETE' }),
+  commandFacilityRoster: (id, teamId) => request(`/api/command/facilities/${id}/teams/${teamId}/roster`),
+  commandFacilityAddPlayers: (id, teamId, players) => request(`/api/command/facilities/${id}/teams/${teamId}/roster`, { method: 'POST', body: { players } }),
+  commandFacilityUpdatePlayer: (rosterId, body) => request(`/api/command/facility-roster/${rosterId}`, { method: 'PUT', body }),
+  commandFacilityIdentity: (rosterId, body) => request(`/api/command/facility-roster/${rosterId}/identity`, { method: 'POST', body }),
+  commandFacilityEventTournament: (eventId, tournamentId) => request(`/api/command/facility-events/${eventId}`, { method: 'PUT', body: { tournament_id: tournamentId || null } }),
+  commandFacilityLinkHistory: (id, body) => request(`/api/command/facilities/${id}/history`, { method: 'POST', body }),
+  commandFacilityUnlinkHistory: (id, kind, linkId) => request(`/api/command/facilities/${id}/history/${kind}/${linkId}`, { method: 'DELETE' }),
+  commandIntakeGuests: (id, side) => request(`/api/command/intake/${id}/athletes/guests`, { method: 'POST', body: { side: side || null } }),
+
   // Paid tournament (QR checkout) orders (Command); admin and fulfillment mark one delivered
   commandTournamentOrders: () => request('/api/command/tournament-orders'),
   // Event registration (server/eventRoutes.js): public page, the booth desk, setup in Command

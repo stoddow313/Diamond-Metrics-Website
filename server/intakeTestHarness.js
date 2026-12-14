@@ -27,6 +27,9 @@ export async function startIntakeApp() {
   const { mountEventRoutes } = await import('./eventRoutes.js');
   const { mountContactRoutes } = await import('./contactRoutes.js');
   const { mountGiveawayRoutes } = await import('./giveawayRoutes.js');
+  const { mountFacilityRoutes } = await import('./facilityRoutes.js');
+  const { mountStaffInviteRoutes } = await import('./staffAccess.js');
+  const { mountFacilityCommandRoutes } = await import('./facilityCommandRoutes.js');
 
   const app = express();
   // As in index.js: the Stripe webhook needs the raw body, so it precedes the JSON parser.
@@ -52,6 +55,9 @@ export async function startIntakeApp() {
   mountEventRoutes(app, { db, principals });
   mountContactRoutes(app);
   mountGiveawayRoutes(app, { db, requireInternalRole: principals.requireInternalRole });
+  mountStaffInviteRoutes(app, { db, principals });
+  mountFacilityRoutes(app, { db, principals });
+  mountFacilityCommandRoutes(app, { db, requireInternal, requireInternalRole });
   const server = app.listen(0);
   await once(server, 'listening');
   const base = `http://127.0.0.1:${server.address().port}`;

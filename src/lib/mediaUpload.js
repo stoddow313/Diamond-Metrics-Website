@@ -167,17 +167,32 @@ export function checkIntakeFile(file, spec) {
   return null;
 }
 
+// The customer intake routes for one submission. A facility game passes its
+// own set (api.facilityUploads) with the same shape.
+export function intakeUploadRoutes(publicId) {
+  return {
+    register: meta => api.intakeRegisterFile(publicId, meta),
+    presign: (fileId, uploadId, n) => api.intakePresignPart(fileId, uploadId, n),
+    putLocal: (fileId, n, blob) => api.intakeUploadLocalPart(fileId, n, blob),
+    complete: (fileId, uploadId, parts) => api.intakeCompleteFile(fileId, uploadId, parts),
+    pause: fileId => api.intakePauseFile(fileId),
+    remove: fileId => api.intakeRemoveFile(fileId),
+  };
+}
+
 // A customer file into their submission. Same engine as Command; on top:
 // the server may say the file is already attached (here or on another of the
 // customer's submissions), or that this is a resume of an interrupted
 // transfer. A transfer that fails is marked paused so the status page says
 // "choose the same file again to resume" rather than "uploading" forever.
-export async function uploadIntakeFile(publicId, file, { kind, cameraView = '', label = '', spec = null, onRegistered, onProgress } = {}) {
+// `target` is a submission's public id or a set of upload routes.
+export async function uploadIntakeFile(target, file, { kind, cameraView = '', label = '', spec = null, onRegistered, onProgress } = {}) {
+  const routes = typeof target === 'string' ? intakeUploadRoutes(target) : target;
   const problem = checkIntakeFile(file, spec);
   if (problem) throw new UploadError(problem, { stage: 'Checking the file', resumable: false });
   const hash = await fileFingerprint(file);
 
-  const reg = await apiStep('Registering the upload', () => api.intakeRegisterFile(publicId, {
+  const reg = await apiStep('Registering the upload', () => routes.register({
     kind, camera_view: cameraView, label, original_name: file.name, size_bytes: file.size,
     mime_type: file.type || '', content_hash: hash,
   }));
@@ -187,14 +202,14 @@ export async function uploadIntakeFile(publicId, file, { kind, cameraView = '', 
   onRegistered?.(row, { resumed: !!reg.resumed });
   try {
     const parts = await sendParts(file, upload, {
-      presign: n => api.intakePresignPart(row.id, upload.uploadId, n),
-      putLocal: (n, blob) => api.intakeUploadLocalPart(row.id, n, blob),
+      presign: n => routes.presign(row.id, upload.uploadId, n),
+      putLocal: (n, blob) => routes.putLocal(row.id, n, blob),
       onProgress, resumed: reg.resumed,
     });
-    const result = await apiStep('Finalizing the upload', () => api.intakeCompleteFile(row.id, upload.uploadId, parts));
+    const result = await apiStep('Finalizing the upload', () => routes.complete(row.id, upload.uploadId, parts));
     return { duplicate: false, file: result.file, resumed: !!reg.resumed };
   } catch (err) {
-    api.intakePauseFile(row.id).catch(() => { /* the row stays resumable either way */ });
+    routes.pause(row.id).catch(() => { /* the row stays resumable either way */ });
     if (err instanceof UploadError) err.fileId = row.id;
     throw err;
   }
