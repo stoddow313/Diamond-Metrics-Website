@@ -34,6 +34,7 @@ import { upsertStaffInvite as upsertInvite, accessList, mountStaffInviteRoutes }
 import { mountEventRoutes } from './eventRoutes.js';
 import { mountFacilityRoutes } from './facilityRoutes.js';
 import { mountFacilityCommandRoutes } from './facilityCommandRoutes.js';
+import { mountContactRoutes } from './contactRoutes.js';
 import { mountGiveawayRoutes } from './giveawayRoutes.js';
 import { parseDays } from './eventLogic.js';
 import { mountLiveRoutes } from './liveRoutes.js';
@@ -921,6 +922,7 @@ app.put('/api/roster/:id', requireAdmin, (req, res) => {
 // archive, delete with a dependency summary, restore): tournamentAdminRoutes.js.
 mountTournamentAdminRoutes(app, { db, requireAdmin });
 mountEventRoutes(app, { db, principals });
+mountContactRoutes(app);
 mountGiveawayRoutes(app, { db, requireInternalRole });
 
 // ── Server-side imports (requirements §8) ────────────────────────────────

@@ -41,13 +41,15 @@ export function emailMissingConfig() {
 
 // One message to one recipient through the provider. Never throws: the
 // caller records the outcome on its audit row.
-export async function sendEmail({ to, subject, text }) {
+export async function sendEmail({ to, subject, text, replyTo }) {
   if (!emailConfigured()) return { ok: false, error: `Email is not configured — set ${emailMissingConfig().join(' and ')}` };
   try {
+    const message = { from: process.env.DM_EMAIL_FROM, to: [to], subject, text };
+    if (replyTo) message.reply_to = replyTo;
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: process.env.DM_EMAIL_FROM, to: [to], subject, text }),
+      body: JSON.stringify(message),
     });
     const body = (await res.text().catch(() => '')).slice(0, 600);
     return { ok: res.ok, status: res.status, provider_response: body, error: res.ok ? '' : body.slice(0, 500) };
