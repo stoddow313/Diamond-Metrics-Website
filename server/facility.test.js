@@ -297,6 +297,52 @@ test('upload with resume, submit, and the game lands in Will’s queue filtered 
   assert.equal(rec.athletes.length, 10);
 });
 
+// Intake email to a facility user names the game and links into the
+// workspace, never the customer /submissions pages (off in production).
+test('facility emails name the game and link to it in the workspace', async () => {
+  const gid = firstGame.game.id;
+  const sub = db.prepare('SELECT s.* FROM intake_submissions s JOIN facility_games g ON g.submission_id = s.id WHERE g.id = ?').get(gid);
+  const receipt = db.prepare("SELECT email_status FROM intake_notifications WHERE submission_id = ? AND event_key = 'submission_received'").get(sub.id);
+  assert.equal(receipt?.email_status, 'skipped', 'submitting recorded a receipt (sent once email is configured)');
+
+  const { emitIntakeNotification, intakeEmailTarget } = await import('./notifications.js');
+  const home = firstGame.sides[0].name;
+  assert.ok(home);
+  const target = intakeEmailTarget(db, sub);
+  assert.equal(target.ref, `${home} vs Opponent 0 (Dec 28)`);
+  assert.match(target.url, new RegExp(`/facility/gmb/games/${gid}$`));
+  assert.deepEqual(intakeEmailTarget(db, { id: -1, public_id: 'DM-ABC123' }),
+    { ref: 'DM-ABC123', what: 'submission DM-ABC123', url: 'http://localhost:5173/submissions/DM-ABC123' }, 'customer submissions are unchanged');
+
+  const realFetch = globalThis.fetch;
+  const sent = [];
+  globalThis.fetch = async (url, init) => {
+    if (!String(url).startsWith('https://api.resend.com/')) return realFetch(url, init);
+    sent.push(JSON.parse(init.body));
+    return new Response('{"id":"email_test"}', { status: 200 });
+  };
+  process.env.RESEND_API_KEY = 're_test_facility';
+  process.env.DM_EMAIL_FROM = 'Diamond Metrics <noreply@example.test>';
+  try {
+    const id = emitIntakeNotification(db, { submissionId: sub.id, eventKey: 'action_required', payload: { message: 'Please add the third-base view.' } });
+    for (let i = 0; i < 50 && db.prepare('SELECT email_status FROM intake_notifications WHERE id = ?').get(id).email_status === 'queued'; i++) {
+      await new Promise(r => setTimeout(r, 10));
+    }
+    assert.equal(db.prepare('SELECT email_status FROM intake_notifications WHERE id = ?').get(id).email_status, 'sent');
+  } finally {
+    globalThis.fetch = realFetch;
+    delete process.env.RESEND_API_KEY;
+    delete process.env.DM_EMAIL_FROM;
+  }
+  assert.equal(sent.length, 1);
+  const [mail] = sent;
+  assert.deepEqual(mail.to, ['gail@gmb.test'], 'the person who submitted the game');
+  assert.equal(mail.subject, `Action needed on the ${home} vs Opponent 0 game (Dec 28)`);
+  assert.ok(mail.text.includes('Please add the third-base view.'));
+  assert.ok(mail.text.includes(target.url));
+  assert.ok(!mail.text.includes('/submissions/'));
+});
+
 test('confirming a roster player once links them on every game that names them', async () => {
   const team = gmbTeams[0];
   const roster = (await call('GET', `/api/command/facilities/${gmb.id}/teams/${team.id}/roster`, { token: fulfillment.token })).body.roster;

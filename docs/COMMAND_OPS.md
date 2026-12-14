@@ -1261,6 +1261,9 @@ Command to settle; the workspace has no checkout), package, contact. Then:
   can edit everything else. **New link** makes a password-reset link and signs
   them out everywhere. **Remove** ends their access at once; the games they
   entered stay, with their name on them.
+- **Game email:** whoever submits a game gets its intake emails (received,
+  action needed, closed) unless they unticked contact on the terms. Each
+  names the game ("Home vs Away (Dec 28)") and links to it in the workspace.
 - **Settings:** **Paused** leaves the workspace readable but unchangeable;
   **Archived** closes it to the facility.
 
