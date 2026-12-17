@@ -43,17 +43,17 @@ a{color:#4FB8FF;text-decoration:none}a:hover{color:#8FD3FF}
 @keyframes focus{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.08)}}.focusBox{animation:focus 1.6s ease-in-out infinite}
 @keyframes run{0%,15%{transform:translate(0,0)}70%,100%{transform:translate(90px,-70px)}}.runner{transform-box:fill-box;animation:run 3s ease-in-out infinite}
 @keyframes draw{from{stroke-dashoffset:400}to{stroke-dashoffset:0}}.drawLine{stroke-dasharray:400;animation:draw 1.4s ease-out .2s both}.areaIn{animation:in .8s ease .9s both}
-@keyframes hxTrail{0%,10%{stroke-dashoffset:520;opacity:0}12%{opacity:1}32%,86%{stroke-dashoffset:0;opacity:1}93%,100%{stroke-dashoffset:0;opacity:0}}
-.hxTrail{stroke-dasharray:520;animation:hxTrail 8s ease-out infinite}
-@keyframes hxBall{0%,31%{opacity:0;transform:scale(.4)}34%,86%{opacity:1;transform:none}93%,100%{opacity:0}}.hxBall{transform-box:fill-box;transform-origin:center;animation:hxBall 8s ease-out infinite}
-@keyframes hxFocus{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.08)}}.hxFocus{animation:hxFocus 1.6s ease-in-out infinite}
-@keyframes hxC1{0%,34%{opacity:0;transform:translateX(18px)}39%,86%{opacity:1;transform:none}93%,100%{opacity:0}}.hxC1{animation:hxC1 8s cubic-bezier(.2,.8,.3,1.1) infinite}
-@keyframes hxC2{0%,41%{opacity:0;transform:translateX(18px)}46%,86%{opacity:1;transform:none}93%,100%{opacity:0}}.hxC2{animation:hxC2 8s cubic-bezier(.2,.8,.3,1.1) infinite}
-@keyframes hxC3{0%,48%{opacity:0;transform:translateX(18px)}53%,86%{opacity:1;transform:none}93%,100%{opacity:0}}.hxC3{animation:hxC3 8s cubic-bezier(.2,.8,.3,1.1) infinite}
-@keyframes hxBar{0%,58%{opacity:0;transform:translateY(24px)}64%,86%{opacity:1;transform:none}93%,100%{opacity:0}}.hxBar{animation:hxBar 8s cubic-bezier(.2,.8,.3,1.1) infinite}
+
+
+
+
+
+
+
+
 @keyframes mmIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}.mmIn{animation:mmIn .25s ease both}
 @media (max-width:960px){.navLinks,.navSignin{display:none!important}.navBurger{display:inline-flex!important}}
-@media (max-width:640px){h1.h{font-size:clamp(38px,10.5vw,64px)!important}h2.h{font-size:clamp(32px,8.6vw,52px)!important}h3.h{font-size:clamp(26px,7vw,40px)!important}.navDemo{display:none!important}.dashGrid,.dashPane{grid-template-columns:minmax(0,1fr)!important}.dashSide{flex-direction:row!important;flex-wrap:wrap;align-items:center;border-right:0!important;border-bottom:1px solid #1E3654}.dashSide img{width:72px!important}.dashTabs{flex-wrap:nowrap!important;overflow-x:auto}.sceneWrap{grid-template-columns:minmax(0,1fr)!important;min-height:0!important}.hxPanel{aspect-ratio:4/5!important}.dashTabs{scrollbar-width:none}.dashTabs::-webkit-scrollbar{display:none}.hxC3{display:none!important}.famHero{padding:0!important}.famBadge{position:static!important;margin-top:14px}.flipCard{aspect-ratio:440/780!important}}
+@media (max-width:640px){h1.h{font-size:clamp(38px,10.5vw,64px)!important}h2.h{font-size:clamp(32px,8.6vw,52px)!important}h3.h{font-size:clamp(26px,7vw,40px)!important}.navDemo{display:none!important}.dashGrid,.dashPane{grid-template-columns:minmax(0,1fr)!important}.dashSide{flex-direction:row!important;flex-wrap:wrap;align-items:center;border-right:0!important;border-bottom:1px solid #1E3654}.dashSide img{width:72px!important}.dashTabs{flex-wrap:nowrap!important;overflow-x:auto}.sceneWrap{grid-template-columns:minmax(0,1fr)!important;min-height:0!important}.dashTabs{scrollbar-width:none}.dashTabs::-webkit-scrollbar{display:none}.famHero{padding:0!important}.famBadge{position:static!important;margin-top:14px}.flipCard{aspect-ratio:440/780!important}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <style>html{background:#07111F}</style>
@@ -100,39 +100,9 @@ a{color:#4FB8FF;text-decoration:none}a:hover{color:#8FD3FF}
 </div>
 </div>
 <div style="flex:1.15 1 560px;min-width:0">
-<div class="hxPanel" style="position:relative;border-radius:20px;overflow:hidden;border:1px solid #23486F;background:#14273F;box-shadow:0 40px 90px rgba(0,0,0,.5);aspect-ratio:16/10">
-<svg viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%" aria-hidden="true">
-<rect width="640" height="110" fill="#1A3150"></rect>
-<path d="M0 34 H640 M0 62 H640 M0 88 H640" stroke="#223D60" stroke-width="2"></path>
-<rect y="100" width="640" height="14" fill="#0F1F33"></rect>
-<rect y="114" width="640" height="286" fill="#1F5A3E"></rect>
-<path d="M0 114 H640 V146 H0 Z M0 180 H640 V214 H0 Z M0 248 H640 V282 H0 Z" fill="#23653F"></path>
-<path d="M320 392 L540 268 Q320 150 100 268 Z" fill="#7A5638"></path>
-<path d="M320 352 L455 272 L320 200 L185 272 Z" fill="#2A7048"></path>
-<ellipse cx="320" cy="276" rx="22" ry="9" fill="#8A6442"></ellipse>
-<path d="M320 392 L-40 190 M320 392 L680 190" stroke="#E6EEF7" stroke-width="2" opacity=".7"></path>
-<rect x="450" y="266" width="12" height="8" fill="#fff" transform="rotate(-28 456 270)"></rect>
-<rect x="314" y="194" width="12" height="8" fill="#fff"></rect>
-<rect x="178" y="266" width="12" height="8" fill="#fff" transform="rotate(28 184 270)"></rect>
-<path d="M312 380 h16 v5 l-8 6 l-8 -6 z" fill="#fff"></path>
-<circle cx="306" cy="362" r="7" fill="#E6EEF7"></circle><path d="M306 369 v14 M306 372 l14 -12" stroke="#E6EEF7" stroke-width="4" stroke-linecap="round"></path>
-<path class="hxTrail" d="M322 362 Q 420 120 520 104" fill="none" stroke="#FDE68A" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 9"></path>
-<circle class="hxBall" cx="520" cy="104" r="7" fill="#fff"></circle>
-<path d="M213 0 V400 M427 0 V400 M0 133 H640 M0 267 H640" stroke="#fff" stroke-width="1" opacity=".1"></path>
-</svg>
-<div class="hxFocus" style="position:absolute;left:48%;top:89%;width:16%;height:22%;transform:translate(-50%,-50%);border:2px solid #FDE68A;border-radius:8px"></div>
-<div style="position:absolute;top:16px;left:16px;display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;background:rgba(6,14,26,.7);font-size:12px;font-weight:800;letter-spacing:.08em;color:#fff"><span class="recLight" style="width:9px;height:9px;border-radius:50%;background:#f43f5e;box-shadow:0 0 12px #f43f5e"></span>REC 01:12:44</div>
-<div style="position:absolute;top:16px;right:16px;display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;background:rgba(6,14,26,.7);font-size:12px;font-weight:800;letter-spacing:.08em;color:#7dd3fc"><span class="recLight" style="width:8px;height:8px;border-radius:50%;background:#38bdf8"></span>ANALYZING</div>
-<div style="position:absolute;right:16px;top:20%;display:flex;flex-direction:column;gap:10px">
-<div class="hxC1" style="background:rgba(6,14,26,.86);border:1px solid #2A5A86;border-radius:12px;padding:10px 14px;min-width:150px"><div style="font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8DA3BC">Exit velocity</div><div class="h" style="font-size:30px;color:#fff">103.2 <span style="font-size:15px;color:#8DA3BC">MPH</span></div></div>
-<div class="hxC2" style="background:rgba(6,14,26,.86);border:1px solid #2A5A86;border-radius:12px;padding:10px 14px;min-width:150px"><div style="font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8DA3BC">Result</div><div class="h" style="font-size:30px;color:#fff">Line drive</div></div>
-<div class="hxC3" style="background:rgba(6,14,26,.86);border:1px solid #2A5A86;border-radius:12px;padding:10px 14px;min-width:150px"><div style="font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8DA3BC">Direction</div><div class="h" style="font-size:30px;color:#3BAEF7">Pull side</div></div>
-</div>
-<div class="hxBar" style="position:absolute;left:16px;right:16px;bottom:16px;display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:14px;background:rgba(6,14,26,.9);border:1px solid #2A5A86">
-<img src="/assets/img/joe-larsen.jpg" alt="" style="width:44px;height:44px;border-radius:10px;object-fit:cover">
-<div style="flex:1;min-width:0"><div style="font-weight:700;color:#fff">Joe Larsen · 3B / SS</div><div style="font-size:13px;color:#34D399;font-weight:600">✓ Profile updated · new personal best</div></div>
-<div style="width:50px;height:50px;border-radius:50%;border:3px solid #3BAEF7;display:grid;place-items:center"><span class="h" style="font-size:22px;color:#fff">83</span></div>
-</div>
+<div class="hxPanel" style="position:relative;border-radius:20px;overflow:hidden;border:1px solid #23486F;background:#0A1A2E;box-shadow:0 40px 90px rgba(0,0,0,.5);aspect-ratio:16/10">
+<video data-dm-video="" src="/assets/video/hero-loop.mp4" poster="/assets/video/poster.jpg" autoplay="" muted="" loop="" playsinline="" preload="auto" aria-label="Diamond Metrics in action: game video is recorded and uploaded, every game is analyzed, and each player gets a profile that tracks progress tournament after tournament." style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block"></video>
+<button type="button" aria-label="Pause video" style="position:absolute;right:12px;bottom:12px;width:44px;height:44px;border-radius:50%;border:1px solid #2A5A86;background:rgba(6,14,26,.72);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" data-dmk="i2"><rect x="6" y="4.5" width="4" height="15" rx="1"></rect><rect x="14" y="4.5" width="4" height="15" rx="1"></rect></svg></button>
 </div>
 </div>
 </section>
@@ -187,7 +157,7 @@ a{color:#4FB8FF;text-decoration:none}a:hover{color:#8FD3FF}
 <button type="button" style="position:relative;overflow:hidden;text-align:left;font:inherit;color:inherit;cursor:pointer;background:#10243F;border:1px solid #3BAEF7;border-radius:16px;padding:26px 28px;display:flex;flex-direction:column;gap:10px;opacity:1;transition:all .35s">
 <div style="display:flex;align-items:center;gap:16px"><span class="h" style="font-size:52px;color:#4fb8ff">01</span><span class="h" style="font-size:38px;color:#fff">Record.</span></div>
 <span style="color:#B5C4D6">Capture your players during a game using a phone or available camera. No specialized equipment. No complicated setup.</span>
-<span class="timer" style="position:absolute;left:0;bottom:0;height:3px;background:#3BAEF7" data-dmk="i2"></span>
+<span class="timer" style="position:absolute;left:0;bottom:0;height:3px;background:#3BAEF7" data-dmk="i3"></span>
 </button>
 <button type="button" style="position:relative;overflow:hidden;text-align:left;font:inherit;color:inherit;cursor:pointer;background:#0D1C30;border:1px solid #1E3654;border-radius:16px;padding:26px 28px;display:flex;flex-direction:column;gap:10px;opacity:0.55;transition:all .35s">
 <div style="display:flex;align-items:center;gap:16px"><span class="h" style="font-size:52px;color:#4fb8ff">02</span><span class="h" style="font-size:38px;color:#fff">Submit.</span></div>
@@ -206,7 +176,7 @@ a{color:#4FB8FF;text-decoration:none}a:hover{color:#8FD3FF}
 <div class="sceneWrap" style="flex:1;display:grid;place-items:center;min-height:420px">
 
 
-<div class="sceneIn" style="box-sizing:border-box;width:min(100%,560px);background:#05090F;border-radius:30px;padding:12px;box-shadow:0 0 0 2px #1E3654,0 24px 60px rgba(0,0,0,.55);position:relative" data-dmk="i3">
+<div class="sceneIn" style="box-sizing:border-box;width:min(100%,560px);background:#05090F;border-radius:30px;padding:12px;box-shadow:0 0 0 2px #1E3654,0 24px 60px rgba(0,0,0,.55);position:relative" data-dmk="i4">
 <div style="position:absolute;left:5px;top:50%;width:5px;height:40px;transform:translateY(-50%);border-radius:3px;background:#1E3654"></div>
 <div style="position:relative;border-radius:20px;overflow:hidden;aspect-ratio:16/9;background:#14273F">
 <svg viewBox="0 0 480 270" style="position:absolute;inset:0;width:100%;height:100%" aria-hidden="true">
@@ -292,7 +262,7 @@ a{color:#4FB8FF;text-decoration:none}a:hover{color:#8FD3FF}
 <section id="families" style="max-width:1680px;margin:0 auto;padding:0 clamp(20px,4vw,72px) 96px">
 <div style="background:#0D1C30;border:1px solid #1E3654;border-radius:14px;padding:40px;display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between">
 <div style="flex:1 1 480px;display:flex;flex-direction:column;gap:8px"><h2 class="h" style="font-size:44px;color:#fff">Played in a tournament we covered?</h2><p style="margin:0;color:#B5C4D6">Find your player's base stats, then upgrade to a full season profile you can share with coaches and recruiters.</p></div>
-<div style="display:flex;flex-wrap:wrap;gap:12px"><a href="#" style="background:#3BAEF7;color:#04101E;font-weight:700;padding:14px 22px;border-radius:8px">Find your player</a><a href="#" style="border:1.5px solid #2B4566;color:#fff;font-weight:600;padding:14px 22px;border-radius:8px">Player packages</a></div>
+<div style="display:flex;flex-wrap:wrap;gap:12px"><a href="/find-your-player" style="background:#3BAEF7;color:#04101E;font-weight:700;padding:14px 22px;border-radius:8px">Find your player</a><a href="/pricing" style="border:1.5px solid #2B4566;color:#fff;font-weight:600;padding:14px 22px;border-radius:8px">Player packages</a></div>
 </div>
 </section>
 
@@ -356,39 +326,9 @@ a{color:#4FB8FF;text-decoration:none}a:hover{color:#8FD3FF}
 </div>
 </div>
 <div style="flex:1.15 1 560px;min-width:0">
-<div class="hxPanel" style="position:relative;border-radius:20px;overflow:hidden;border:1px solid #23486F;background:#14273F;box-shadow:0 40px 90px rgba(0,0,0,.5);aspect-ratio:16/10">
-<svg viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%" aria-hidden="true">
-<rect width="640" height="110" fill="#1A3150"></rect>
-<path d="M0 34 H640 M0 62 H640 M0 88 H640" stroke="#223D60" stroke-width="2"></path>
-<rect y="100" width="640" height="14" fill="#0F1F33"></rect>
-<rect y="114" width="640" height="286" fill="#1F5A3E"></rect>
-<path d="M0 114 H640 V146 H0 Z M0 180 H640 V214 H0 Z M0 248 H640 V282 H0 Z" fill="#23653F"></path>
-<path d="M320 392 L540 268 Q320 150 100 268 Z" fill="#7A5638"></path>
-<path d="M320 352 L455 272 L320 200 L185 272 Z" fill="#2A7048"></path>
-<ellipse cx="320" cy="276" rx="22" ry="9" fill="#8A6442"></ellipse>
-<path d="M320 392 L-40 190 M320 392 L680 190" stroke="#E6EEF7" stroke-width="2" opacity=".7"></path>
-<rect x="450" y="266" width="12" height="8" fill="#fff" transform="rotate(-28 456 270)"></rect>
-<rect x="314" y="194" width="12" height="8" fill="#fff"></rect>
-<rect x="178" y="266" width="12" height="8" fill="#fff" transform="rotate(28 184 270)"></rect>
-<path d="M312 380 h16 v5 l-8 6 l-8 -6 z" fill="#fff"></path>
-<circle cx="306" cy="362" r="7" fill="#E6EEF7"></circle><path d="M306 369 v14 M306 372 l14 -12" stroke="#E6EEF7" stroke-width="4" stroke-linecap="round"></path>
-<path class="hxTrail" d="M322 362 Q 420 120 520 104" fill="none" stroke="#FDE68A" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 9"></path>
-<circle class="hxBall" cx="520" cy="104" r="7" fill="#fff"></circle>
-<path d="M213 0 V400 M427 0 V400 M0 133 H640 M0 267 H640" stroke="#fff" stroke-width="1" opacity=".1"></path>
-</svg>
-<div class="hxFocus" style="position:absolute;left:48%;top:89%;width:16%;height:22%;transform:translate(-50%,-50%);border:2px solid #FDE68A;border-radius:8px"></div>
-<div style="position:absolute;top:16px;left:16px;display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;background:rgba(6,14,26,.7);font-size:12px;font-weight:800;letter-spacing:.08em;color:#fff"><span class="recLight" style="width:9px;height:9px;border-radius:50%;background:#f43f5e;box-shadow:0 0 12px #f43f5e"></span>REC 01:12:44</div>
-<div style="position:absolute;top:16px;right:16px;display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;background:rgba(6,14,26,.7);font-size:12px;font-weight:800;letter-spacing:.08em;color:#7dd3fc"><span class="recLight" style="width:8px;height:8px;border-radius:50%;background:#38bdf8"></span>ANALYZING</div>
-<div style="position:absolute;right:16px;top:20%;display:flex;flex-direction:column;gap:10px">
-<div class="hxC1" style="background:rgba(6,14,26,.86);border:1px solid #2A5A86;border-radius:12px;padding:10px 14px;min-width:150px"><div style="font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8DA3BC">Exit velocity</div><div class="h" style="font-size:30px;color:#fff">103.2 <span style="font-size:15px;color:#8DA3BC">MPH</span></div></div>
-<div class="hxC2" style="background:rgba(6,14,26,.86);border:1px solid #2A5A86;border-radius:12px;padding:10px 14px;min-width:150px"><div style="font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8DA3BC">Result</div><div class="h" style="font-size:30px;color:#fff">Line drive</div></div>
-<div class="hxC3" style="background:rgba(6,14,26,.86);border:1px solid #2A5A86;border-radius:12px;padding:10px 14px;min-width:150px"><div style="font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8DA3BC">Direction</div><div class="h" style="font-size:30px;color:{{accent}}">Pull side</div></div>
-</div>
-<div class="hxBar" style="position:absolute;left:16px;right:16px;bottom:16px;display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:14px;background:rgba(6,14,26,.9);border:1px solid #2A5A86">
-<img src="/assets/img/joe-larsen.jpg" alt="" style="width:44px;height:44px;border-radius:10px;object-fit:cover">
-<div style="flex:1;min-width:0"><div style="font-weight:700;color:#fff">Joe Larsen · 3B / SS</div><div style="font-size:13px;color:#34D399;font-weight:600">✓ Profile updated · new personal best</div></div>
-<div style="width:50px;height:50px;border-radius:50%;border:3px solid {{accent}};display:grid;place-items:center"><span class="h" style="font-size:22px;color:#fff">83</span></div>
-</div>
+<div class="hxPanel" style="position:relative;border-radius:20px;overflow:hidden;border:1px solid #23486F;background:#0A1A2E;box-shadow:0 40px 90px rgba(0,0,0,.5);aspect-ratio:16/10">
+<video data-dm-video="" src="/assets/video/hero-loop.mp4" poster="/assets/video/poster.jpg" autoplay="" muted="" loop="" playsinline="" preload="auto" aria-label="Diamond Metrics in action: game video is recorded and uploaded, every game is analyzed, and each player gets a profile that tracks progress tournament after tournament." style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block"></video>
+<button type="button" onClick="{{toggleVideo}}" aria-label="{{videoLabel}}" style="position:absolute;right:12px;bottom:12px;width:44px;height:44px;border-radius:50%;border:1px solid #2A5A86;background:rgba(6,14,26,.72);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0"><sc-if value="{{videoPaused}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"></path></svg></sc-if><sc-if value="{{videoPlaying}}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1"></rect><rect x="14" y="4.5" width="4" height="15" rx="1"></rect></svg></sc-if></button>
 </div>
 </div>
 </section>
@@ -591,7 +531,7 @@ a{color:#4FB8FF;text-decoration:none}a:hover{color:#8FD3FF}
 <section id="families" style="max-width:1680px;margin:0 auto;padding:0 clamp(20px,4vw,72px) 96px">
 <div style="background:#0D1C30;border:1px solid #1E3654;border-radius:14px;padding:40px;display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between">
 <div style="flex:1 1 480px;display:flex;flex-direction:column;gap:8px"><h2 class="h" style="font-size:44px;color:#fff">Played in a tournament we covered?</h2><p style="margin:0;color:#B5C4D6">Find your player's base stats, then upgrade to a full season profile you can share with coaches and recruiters.</p></div>
-<div style="display:flex;flex-wrap:wrap;gap:12px"><a href="#" style="background:{{accent}};color:#04101E;font-weight:700;padding:14px 22px;border-radius:8px">Find your player</a><a href="#" style="border:1.5px solid #2B4566;color:#fff;font-weight:600;padding:14px 22px;border-radius:8px">Player packages</a></div>
+<div style="display:flex;flex-wrap:wrap;gap:12px"><a href="/find-your-player" style="background:{{accent}};color:#04101E;font-weight:700;padding:14px 22px;border-radius:8px">Find your player</a><a href="/pricing" style="border:1.5px solid #2B4566;color:#fff;font-weight:600;padding:14px 22px;border-radius:8px">Player packages</a></div>
 </div>
 </section>
 
@@ -618,12 +558,25 @@ a{color:#4FB8FF;text-decoration:none}a:hover{color:#8FD3FF}
 </template>
 <script type="text/x-dm-logic" id="dm-logic">
 class Component extends DCLogic {
-componentDidMount() { this.start(); }
+componentDidMount() { this.start(); setTimeout(() => this.initVideo(), 0); }
 componentWillUnmount() { clearInterval(this.t); }
 start() {
 clearInterval(this.t);
 if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 this.t = setInterval(() => this.setState({ step: (((this.state && this.state.step) || 0) + 1) % 3 }), 4200);
+}
+initVideo() {
+const v = document.querySelector('video[data-dm-video]');
+if (!v) return;
+v.muted = true; v.defaultMuted = true;
+if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { v.pause(); this.setState({ videoPaused: true }); return; }
+const p = v.play(); if (p && p.catch) p.catch(() => {});
+}
+toggleVideo() {
+const v = document.querySelector('video[data-dm-video]');
+if (!v) return;
+if (v.paused) { v.muted = true; const p = v.play(); if (p && p.catch) p.catch(() => {}); this.setState({ videoPaused: false }); }
+else { v.pause(); this.setState({ videoPaused: true }); }
 }
 pick(i) { this.setState({ step: i }); this.start(); }
 renderVals() {
@@ -638,6 +591,7 @@ v['s' + i] = on; v['b' + i] = on ? accent : '#1E3654'; v['o' + i] = on ? 1 : 0.5
 v['w' + i] = on ? '42px' : '28px'; v['c' + i] = on ? '#38bdf8' : '#334155';
 v['pick' + i] = () => this.pick(i);
 });
+v.videoPaused = !!(this.state && this.state.videoPaused); v.videoPlaying = !v.videoPaused; v.videoLabel = v.videoPaused ? 'Play video' : 'Pause video'; v.toggleVideo = () => this.toggleVideo();
 v.menuOpen = !!(this.state && this.state.menuOpen); v.menuClosed = !v.menuOpen; v.toggleMenu = () => this.setState({ menuOpen: !(this.state && this.state.menuOpen) });
 return v;
 }
