@@ -16,10 +16,14 @@ const FLAGS = {
   synthetic: { Icon: FlaskConical, tip: 'Test submission — kept out of real jobs and notifications', color: '#fbbf24' },
 };
 
-export function StageChip({ stage, focusable = true }) {
+// A facility's draft is a game its staff are still filling in, not a
+// customer stuck on email verification.
+const FACILITY_DRAFT_TIP = 'The facility is still filling this game in.';
+
+export function StageChip({ stage, focusable = true, facility = false }) {
   const st = STAGES[stage] || { label: String(stage).replace(/_/g, ' '), tone: '#94a3b8' };
   return (
-    <Tooltip content={st.tip} focusable={focusable}>
+    <Tooltip content={facility && stage === 'draft' ? FACILITY_DRAFT_TIP : st.tip} focusable={focusable}>
       <span className="text-[11px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap"
         style={{ backgroundColor: 'rgba(30, 41, 59, 0.9)', color: st.tone }} data-stage={stage}>
         {st.label}
@@ -63,7 +67,7 @@ export function Panel({ title, aside, hint, children, className = '', testId }) 
   return (
     <div className={`rounded-2xl border p-5 ${className}`} style={{ backgroundColor: 'rgba(15, 23, 42, 0.78)', borderColor: '#1e3a5f' }} data-testid={testId}>
       {(title || aside) && (
-        <div className="flex items-center justify-between gap-3 mb-3">
+        <div className={`flex items-center justify-between gap-3 ${children ? 'mb-3' : ''}`}>
           <div className="flex items-center gap-1.5 min-w-0">
             {title && <h2 className="font-bold uppercase tracking-wider" style={{ color: '#cfe8ff', fontSize: '0.875rem', lineHeight: '1.25rem', margin: 0 }}>{title}</h2>}
             {hint && <InfoTip label={typeof title === 'string' ? `Help: ${title}` : 'Help'}>{hint}</InfoTip>}

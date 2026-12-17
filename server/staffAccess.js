@@ -3,6 +3,7 @@
 // staff account yet. Shared by index.js (teams, tournaments) and
 // eventRoutes.js (events).
 import { randomBytes } from 'node:crypto';
+import { hashPassword } from './db.js';
 
 // Existing account → no invite needed, the assignment alone grants access.
 export function upsertStaffInvite(db, email) {
@@ -25,4 +26,56 @@ export function accessList(db, table, col, id) {
      FROM ${table} au LEFT JOIN staff_users su ON su.email = au.email
      WHERE au.${col} = ? ORDER BY au.email`
   ).all(id);
+}
+
+// Public: look at and claim a staff invite (coach, director, booth or facility
+// login). A reset invite sets a new password on the existing login.
+export function mountStaffInviteRoutes(app, { db, principals }) {
+  app.get('/api/staff-invites/:token', (req, res) => {
+    const invite = db.prepare('SELECT * FROM staff_invites WHERE token = ?').get(req.params.token);
+    if (!invite) return res.status(404).json({ error: 'Invite not found' });
+    const teams = db.prepare('SELECT t.name FROM team_users tu JOIN teams t ON t.id = tu.team_id WHERE tu.email = ?').all(invite.email).map(r => r.name);
+    const tournaments = db.prepare('SELECT tr.name FROM tournament_users tu JOIN tournaments tr ON tr.id = tu.tournament_id WHERE tu.email = ?').all(invite.email).map(r => r.name);
+    const events = db.prepare('SELECT e.name FROM event_users eu JOIN signup_events e ON e.id = eu.event_id WHERE eu.email = ?').all(invite.email).map(r => r.name);
+    const facilities = db.prepare("SELECT f.name, f.slug FROM facility_users fu JOIN facilities f ON f.id = fu.facility_id WHERE fu.email = ? AND f.status != 'archived'").all(invite.email);
+    res.json({
+      email: invite.email,
+      claimed: !!invite.claimed_at,
+      expired: db.prepare(`SELECT 1 FROM staff_invites WHERE token = ? AND expires_at <= datetime('now')`).get(req.params.token) != null,
+      reset: !!invite.reset,
+      name: invite.reset ? db.prepare('SELECT name FROM staff_users WHERE email = ?').get(invite.email)?.name || '' : '',
+      teams, tournaments, events, facilities,
+    });
+  });
+
+  app.post('/api/staff-invites/:token/claim', (req, res) => {
+    const invite = db.prepare(`SELECT * FROM staff_invites WHERE token = ? AND expires_at > datetime('now')`).get(req.params.token);
+    if (!invite) return res.status(404).json({ error: 'This invite link is invalid or has expired' });
+    if (invite.claimed_at) return res.status(409).json({ error: 'This invite has already been claimed' });
+
+    const name = String((req.body || {}).name || '').trim();
+    const password = String((req.body || {}).password || '');
+    if (!name) return res.status(400).json({ error: 'Name is required' });
+    if (password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters' });
+    // A reset link (issued from a facility's people list): a new password for
+    // the existing login, and every session it had ends.
+    if (invite.reset) {
+      const su = db.prepare('SELECT * FROM staff_users WHERE email = ?').get(invite.email);
+      if (!su) return res.status(404).json({ error: 'This reset link is no longer valid' });
+      db.prepare('UPDATE staff_users SET name = ?, password_hash = ? WHERE id = ?').run(name, hashPassword(password), su.id);
+      db.prepare('DELETE FROM staff_sessions WHERE staff_user_id = ?').run(su.id);
+      db.prepare(`UPDATE staff_invites SET claimed_at = datetime('now') WHERE token = ?`).run(invite.token);
+      const token = principals.createStaffSession(su.id);
+      return res.json({ token, admin: { email: su.email, name, role: 'staff' } });
+    }
+    if (db.prepare('SELECT 1 FROM staff_users WHERE email = ?').get(invite.email)) {
+      return res.status(409).json({ error: 'An account with this email already exists — sign in instead' });
+    }
+
+    const info = db.prepare('INSERT INTO staff_users (email, name, password_hash) VALUES (?, ?, ?)')
+      .run(invite.email, name, hashPassword(password));
+    db.prepare(`UPDATE staff_invites SET claimed_at = datetime('now') WHERE token = ?`).run(invite.token);
+    const token = principals.createStaffSession(info.lastInsertRowid);
+    res.status(201).json({ token, admin: { email: invite.email, name, role: 'staff' } });
+  });
 }

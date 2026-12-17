@@ -140,6 +140,7 @@ export default function IntakeRecordPage() {
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] gap-5 items-start">
         <div className="flex flex-col gap-5 min-w-0">
           <JobPanel {...shared} />
+          {rec.facility && <FacilityGamePanel {...shared} />}
           <AthletesPanel {...shared} />
           <GamePanel {...shared} />
           <FilesPanel {...shared} />
@@ -409,6 +410,80 @@ function CreateJobForm({ rec, act, busy, ready, onDone, onCancel }) {
         <GhostButton type="button" onClick={onCancel}>Cancel</GhostButton>
       </div>
     </form>
+  );
+}
+
+// ── Facility game (docs/COMMAND_OPS.md §3.26) ──────────────────────────
+// The game as the facility entered it: event, both lineups in batting order,
+// pitchers with the inning each came in, and the GameChanger reference.
+function FacilityGamePanel({ rec, act, canAct, busy }) {
+  const { facility: f, event, game: g, sides } = rec.facility;
+  const pending = rec.athletes.filter(a => ['pending', 'deferred'].includes(a.resolution));
+  const pendingOn = side => pending.filter(a => String(a.facility_key || '').startsWith(`${side}:`)).length;
+  const locked = ['draft', 'closed', 'declined'].includes(rec.submission.status);
+  const ordinal = n => `${n}${['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th'}`;
+  return (
+    <Panel title="Facility game" testId="facility-game-panel"
+      hint="Entered in the facility’s workspace. Lineups here are what they saved for this game; later roster edits never change them."
+      aside={<span className="flex items-center gap-3 text-xs font-bold">
+        <Link to={`/command/facilities/${f.id}`} className="hover:underline" style={{ color: '#38bdf8' }}>{f.name}</Link>
+        <a href={`/facility/${f.slug}/games/${g.id}`} target="_blank" rel="noopener noreferrer" className="hover:underline" style={muted}>Open in workspace ↗</a>
+      </span>}>
+      <p className="text-sm" style={body}>
+        <b>{event?.name || 'No event'}</b>
+        {event && (event.tournament_id
+          ? <Chip color="#c4b5fd" tip="Linked tournament record">{event.tournament_name}</Chip>
+          : <span className="ml-2"><Chip tip="Link it on the facility’s Events tab in Command.">No tournament record</Chip></span>)}
+      </p>
+      <p className="text-xs mt-1" style={muted}>
+        {[g.game_date && fmtDate(g.game_date), g.start_time, g.division, g.field, g.game_number && `Game ${g.game_number}`, g.location, g.coverage === 'clips' ? 'partial video' : null].filter(Boolean).join(' · ')}
+        {' · entered by '}{g.created_by_name || '—'}{g.updated_by_name && g.updated_by_name !== g.created_by_name ? `, last edited by ${g.updated_by_name}` : ''}
+      </p>
+      {(g.gamechanger_url || g.gamechanger_note) && (
+        <p className="text-xs mt-1.5" style={muted}>
+          GameChanger: {g.gamechanger_url ? <a href={g.gamechanger_url} target="_blank" rel="noopener noreferrer" className="font-bold hover:underline break-all" style={{ color: '#38bdf8' }}>{g.gamechanger_url}</a> : '—'}
+          {g.gamechanger_note && <span> · {g.gamechanger_note}</span>}
+        </p>
+      )}
+      {g.notes && <p className="text-xs mt-1.5 whitespace-pre-line" style={muted}>“{g.notes}”</p>}
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-4">
+        {sides.map(sd => (
+          <div key={sd.side} className="rounded-xl border p-3" style={{ borderColor: '#1e3a5f' }} data-testid={`facility-side-${sd.side}`}>
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <p className="text-sm font-bold text-white">{sd.name || '—'}{sd.score != null ? <span style={muted}> · {sd.score}</span> : ''}</p>
+              <span className="text-[10px] font-bold uppercase tracking-widest" style={faint}>{sd.side}{sd.facility_team ? '' : ' · opponent'}</span>
+            </div>
+            {sd.count === 0 && <p className="text-xs" style={faint}>No lineup.</p>}
+            <ol className="flex flex-col gap-0.5">
+              {sd.batting.map(p => (
+                <li key={p.id} className="text-xs flex gap-2" style={body}>
+                  <span className="w-4 text-right font-bold" style={{ color: '#38bdf8' }}>{p.batting_order}</span>
+                  <span className="w-7 text-right font-mono" style={faint}>{p.jersey ? `#${p.jersey}` : ''}</span>
+                  <span className="flex-1 truncate">{p.first_name} {p.last_name}{p.is_guest ? <span style={faint}> · guest</span> : ''}{p.player_id ? <BadgeCheck size={11} className="inline ml-1" style={{ color: '#4ade80' }} aria-label="linked" /> : ''}</span>
+                  <span className="font-bold" style={muted}>{p.position}</span>
+                </li>
+              ))}
+            </ol>
+            {sd.bench.length > 0 && <p className="text-xs mt-1.5" style={faint}>Didn’t bat: {sd.bench.map(p => `${p.first_name} ${p.last_name}${p.position ? ` (${p.position})` : ''}`).join(', ')}</p>}
+            {sd.pitchers.length > 0 && (
+              <p className="text-xs mt-2" style={muted}>
+                <span className="font-bold" style={{ color: '#cfe8ff' }}>Pitching: </span>
+                {sd.pitchers.map((p, i) => `${p.first_name} ${p.last_name}${i === 0 ? '' : p.entered_inning ? ` (${ordinal(p.entered_inning)})` : ' (inning ?)'}`).join(' → ')}
+              </p>
+            )}
+            {canAct && !locked && pendingOn(sd.side) > 0 && (
+              <Tooltip content="Every unresolved player on this side becomes a guest placeholder on the job. Confirm identities first if any should reach permanent profiles.">
+                <button type="button" disabled={busy} onClick={() => act(() => api.commandIntakeGuests(rec.submission.id, sd.side), 'Marked as guests')}
+                  className="text-xs font-bold mt-2 hover:underline cursor-pointer disabled:opacity-50" style={{ color: '#38bdf8' }} data-testid={`guests-${sd.side}`}>
+                  Remaining {pendingOn(sd.side)} → guests
+                </button>
+              </Tooltip>
+            )}
+          </div>
+        ))}
+      </div>
+    </Panel>
   );
 }
 

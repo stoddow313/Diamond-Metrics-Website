@@ -47,7 +47,11 @@ import { SignupRoute, ForgotPasswordPage, ResetPasswordPage, VerifyEmailPage, Ac
 import FindYourPlayerPage from './pages/FindYourPlayerPage';
 import { EventSignupPage, EventRegisteredPage, EventsIndexPage } from './pages/events/EventPages';
 import { EventsListPage, EventPage } from './pages/command/EventsPages';
+import GiveawayAdminPage from './pages/command/GiveawayAdminPage';
 import PlayerIntakeCompletePage from './pages/PlayerIntakeCompletePage';
+import { FacilityShell, FacilityGamesPage, FacilityTeamsPage, FacilityRosterPage, FacilityEventsPage, FacilityPeoplePage } from './pages/facility/FacilityPages';
+import FacilityGamePage from './pages/facility/FacilityGamePage';
+import { FacilitiesListPage, FacilityAdminPage } from './pages/command/FacilitiesPages';
 import PrivacyPage from './pages/PrivacyPage';
 import GiveawayPage, { GiveawayRulesPage } from './pages/GiveawayPage';
 
@@ -122,6 +126,15 @@ function AppRoutes() {
         <Route path="/submissions/:publicId" element={<SubmitterRoute><SubmissionStatusPage /></SubmitterRoute>} />
         <Route path="/account" element={<SubmitterRoute><AccountPage /></SubmitterRoute>} />
       </Route>
+      {/* Facility upload workspaces (docs/COMMAND_OPS.md §3.26): the API decides who may open one. */}
+      <Route path="/facility/:slug" element={<FacilityShell />}>
+        <Route index element={<FacilityGamesPage />} />
+        <Route path="games/:gameId" element={<FacilityGamePage />} />
+        <Route path="teams" element={<FacilityTeamsPage />} />
+        <Route path="teams/:teamId" element={<FacilityRosterPage />} />
+        <Route path="events" element={<FacilityEventsPage />} />
+        <Route path="people" element={<FacilityPeoplePage />} />
+      </Route>
       <Route path="/staff" element={<RoleRoute role="staff"><StaffLayout /></RoleRoute>}>
         <Route index element={<StaffHomePage />} />
         <Route path="teams/:teamId" element={<StaffTeamPage />} />
@@ -143,9 +156,12 @@ function AppRoutes() {
         <Route path="intake/deletions" element={<IntakeDeletionsPage />} />
         <Route path="intake/deletions/:requestId" element={<IntakeDeletionRequestPage />} />
         <Route path="intake/:id" element={<IntakeRecordPage />} />
+        <Route path="facilities" element={<FacilitiesListPage />} />
+        <Route path="facilities/:facilityId" element={<FacilityAdminPage />} />
         <Route path="tournament-orders" element={<TournamentOrdersPage />} />
         <Route path="events" element={<EventsListPage />} />
         <Route path="events/:eventId" element={<EventPage />} />
+        <Route path="giveaway" element={<InternalRoute roles={['admin', 'fulfillment']}><GiveawayAdminPage /></InternalRoute>} />
         <Route path="team" element={<InternalRoute roles={['admin']}><TeamPage /></InternalRoute>} />
       </Route>
       <Route path="/admin" element={<RoleRoute role="admin"><AdminLayout /></RoleRoute>}>

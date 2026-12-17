@@ -23,7 +23,7 @@ export default function LoginPage() {
       const user = await login(email, password);
       // A Command login never follows a customer link, and vice versa.
       const internal = INTERNAL_ROLES.includes(user.role);
-      const fits = next && (internal ? next.startsWith('/command') || next.startsWith('/admin') : !next.startsWith('/command') && !next.startsWith('/admin'));
+      const fits = next && (internal ? next.startsWith('/command') || next.startsWith('/admin') || next.startsWith('/facility/') : !next.startsWith('/command') && !next.startsWith('/admin'));
       navigate(fits ? next : HOME_BY_ROLE[user.role] || '/admin', { replace: true });
     } catch (err) {
       setError(err.message || 'Invalid email or password.');

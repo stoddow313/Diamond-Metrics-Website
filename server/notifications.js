@@ -3,6 +3,7 @@
 // dispatch is an adapter that activates via env (RESEND_API_KEY +
 // DM_EMAIL_FROM) with no workflow changes. Provider: Resend (TDR §3).
 import { ENV, log } from './observability.js';
+import { gameSideNames } from './facilityShared.js';
 
 export const EVENT_KEYS = [
   'footage_received', 'review_started', 'metrics_ready',
@@ -41,13 +42,15 @@ export function emailMissingConfig() {
 
 // One message to one recipient through the provider. Never throws: the
 // caller records the outcome on its audit row.
-export async function sendEmail({ to, subject, text }) {
+export async function sendEmail({ to, subject, text, replyTo }) {
   if (!emailConfigured()) return { ok: false, error: `Email is not configured — set ${emailMissingConfig().join(' and ')}` };
   try {
+    const message = { from: process.env.DM_EMAIL_FROM, to: [to], subject, text };
+    if (replyTo) message.reply_to = replyTo;
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: process.env.DM_EMAIL_FROM, to: [to], subject, text }),
+      body: JSON.stringify(message),
     });
     const body = (await res.text().catch(() => '')).slice(0, 600);
     return { ok: res.ok, status: res.status, provider_response: body, error: res.ok ? '' : body.slice(0, 500) };
@@ -145,24 +148,45 @@ async function dispatchEmail(db, notificationId) {
 // in progress/complete, paid metric unavailable) come from emitJobEvent above.
 export const INTAKE_EVENT_KEYS = ['submission_received', 'action_required', 'processing_complete', 'submission_closed'];
 
+// p.ref names the submission in a subject line, p.what in a sentence, and
+// p.url is where it lives (intakeEmailTarget).
+const capitalize = t => t.charAt(0).toUpperCase() + t.slice(1);
 const INTAKE_TEMPLATES = {
   submission_received: p => ({
-    subject: `We received your footage — ${p.public_id}`,
-    text: `Thanks — we received submission ${p.public_id}.\n\nOur team will review it and contact you with next steps. You can check its status any time at ${p.url}.`,
+    subject: `We received your footage — ${p.ref}`,
+    text: `Thanks — we received ${p.what}.\n\nOur team will review it and contact you with next steps. You can check its status any time at ${p.url}.`,
   }),
   action_required: p => ({
-    subject: `Action needed on submission ${p.public_id}`,
-    text: `We need something from you to continue with submission ${p.public_id}:\n\n${p.message}\n\nReply or upload what we need at ${p.url}.`,
+    subject: `Action needed on ${p.what}`,
+    text: `We need something from you to continue with ${p.what}:\n\n${p.message}\n\nReply or upload what we need at ${p.url}.`,
   }),
   processing_complete: p => ({
-    subject: `Your footage has been checked — ${p.public_id}`,
-    text: `We finished checking the footage for submission ${p.public_id}.${p.attention ? `\n\nSomething needs your attention — see ${p.url}.` : `\n\nWe'll be in touch with next steps. Status: ${p.url}`}`,
+    subject: `Your footage has been checked — ${p.ref}`,
+    text: `We finished checking the footage for ${p.what}.${p.attention ? `\n\nSomething needs your attention — see ${p.url}.` : `\n\nWe'll be in touch with next steps. Status: ${p.url}`}`,
   }),
   submission_closed: p => ({
-    subject: `Submission ${p.public_id} is closed`,
-    text: `Submission ${p.public_id} is now closed.${p.message ? `\n\n${p.message}` : ''}\n\nDetails: ${p.url}`,
+    subject: `${capitalize(p.what)} is closed`,
+    text: `${capitalize(p.what)} is now closed.${p.message ? `\n\n${p.message}` : ''}\n\nDetails: ${p.url}`,
   }),
 };
+
+// What an intake email calls the submission and where its link goes. A
+// facility game is named by its teams and date and links to that facility's
+// workspace (§3.26): facility staff never use the customer /submissions
+// pages, which stay off in production while intake is dark.
+export function intakeEmailTarget(db, sub) {
+  const game = db.prepare(
+    'SELECT g.*, f.slug FROM facility_games g JOIN facilities f ON f.id = g.facility_id WHERE g.submission_id = ?'
+  ).get(sub.id);
+  if (!game) return { ref: sub.public_id, what: `submission ${sub.public_id}`, url: publicUrl(`/submissions/${sub.public_id}`) };
+  const names = gameSideNames(db, game);
+  const day = game.game_date
+    ? new Date(`${game.game_date}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+    : '';
+  const teams = `${names.home || 'TBD'} vs ${names.away || 'TBD'}`;
+  const when = day ? ` (${day})` : '';
+  return { ref: `${teams}${when}`, what: `the ${teams} game${when}`, url: publicUrl(`/facility/${game.slug}/games/${game.id}`) };
+}
 
 export function emitIntakeNotification(db, { submissionId, eventKey, payload = {} }) {
   if (!INTAKE_EVENT_KEYS.includes(eventKey)) throw new Error(`Unknown intake notification: ${eventKey}`);
@@ -172,7 +196,7 @@ export function emitIntakeNotification(db, { submissionId, eventKey, payload = {
   ).get(submissionId);
   if (!sub) throw new Error('Unknown submission');
   const rights = db.prepare('SELECT contact_permission FROM intake_rights WHERE submission_id = ? ORDER BY id DESC LIMIT 1').get(submissionId);
-  const full = { public_id: sub.public_id, url: publicUrl(`/submissions/${sub.public_id}`), ...payload };
+  const full = { public_id: sub.public_id, ...intakeEmailTarget(db, sub), ...payload };
   const status = sub.synthetic || sub.is_test ? 'suppressed_synthetic'
     : sub.account_status !== 'active' || !rights?.contact_permission ? 'no_permission'
       : emailConfigured() ? 'queued' : 'skipped';

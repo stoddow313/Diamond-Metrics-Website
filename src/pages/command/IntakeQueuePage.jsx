@@ -3,7 +3,7 @@
 // owner, last activity and the next action. Stage chips carry live counts.
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Film, Paperclip } from 'lucide-react';
+import { Film, Paperclip, Building2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../lib/api';
 import { fmtDate, parseServerDate } from '../../lib/intake';
@@ -36,6 +36,11 @@ export default function IntakeQueuePage() {
   const owner = params.get('owner') || '';
   const q = params.get('q') || '';
   const includeTest = params.get('test') !== '0';
+  const facility = params.get('facility') || '';
+  const event = params.get('event') || '';
+  const team = params.get('team') || '';
+  const from = params.get('from') || '';
+  const to = params.get('to') || '';
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [search, setSearch] = useState(q);
@@ -51,11 +56,11 @@ export default function IntakeQueuePage() {
   useEffect(() => {
     let live = true;
     const stage = view === 'open' || view === 'all' ? '' : view;
-    api.commandIntakeQueue({ stage, owner: owner === 'mine' ? user.id : owner, q, include_test: includeTest ? '' : '0' })
+    api.commandIntakeQueue({ stage, owner: owner === 'mine' ? user.id : owner, q, include_test: includeTest ? '' : '0', facility, event, team, from, to })
       .then(r => { if (live) { setData(r); setError(''); } })
       .catch(err => live && setError(err.message));
     return () => { live = false; };
-  }, [view, owner, q, includeTest, user.id]);
+  }, [view, owner, q, includeTest, user.id, facility, event, team, from, to]);
 
   const rows = useMemo(() => (data ? (view === 'open' ? data.rows.filter(r => OPEN.includes(r.stage)) : data.rows) : []), [data, view]);
   const openCount = data ? OPEN.reduce((n, k) => n + (data.counts[k] || 0), 0) : 0;
@@ -74,6 +79,7 @@ export default function IntakeQueuePage() {
           <InfoTip label="About the intake queue" size={16}>Customer footage submissions. Check identity and consent, then create or link the Command job. Every action is audited.</InfoTip>
         </div>
         <div className="flex gap-3 items-center text-sm font-bold">
+          <Link to="/command/facilities" className="hover:underline" style={{ color: '#38bdf8' }}>Facilities</Link>
           <Link to="/command/intake/deletions" className="hover:underline" style={{ color: '#38bdf8' }}>Deletions &amp; retention</Link>
           {user.role === 'admin' && <Link to="/command/team" className="hover:underline" style={{ color: '#38bdf8' }}>Team &amp; settings</Link>}
         </div>
@@ -100,6 +106,34 @@ export default function IntakeQueuePage() {
             <option value="unassigned">Unassigned</option>
           </Select>
         </div>
+        {data?.facilities?.length > 0 && (
+          <div className="w-48">
+            <Select value={facility} aria-label="Facility" data-testid="filter-facility"
+              onChange={e => setParams(p => { const n = new URLSearchParams(p); ['event', 'team'].forEach(k => n.delete(k)); if (e.target.value) n.set('facility', e.target.value); else n.delete('facility'); return n; }, { replace: true })}>
+              <option value="">Any source</option>
+              {data.facilities.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+            </Select>
+          </div>
+        )}
+        {facility && data?.events?.length > 0 && (
+          <div className="w-44"><Select value={event} onChange={e => set('event', e.target.value)} aria-label="Event" data-testid="filter-event">
+            <option value="">Any event</option>
+            {data.events.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
+          </Select></div>
+        )}
+        {facility && data?.teams?.length > 0 && (
+          <div className="w-40"><Select value={team} onChange={e => set('team', e.target.value)} aria-label="Team" data-testid="filter-team">
+            <option value="">Any team</option>
+            {data.teams.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
+          </Select></div>
+        )}
+        <Tooltip content="Game date range">
+          <span className="inline-flex items-center gap-1.5">
+            <TextInput type="date" value={from} onChange={e => set('from', e.target.value)} aria-label="Games from" style={{ padding: '7px 8px', width: '9.5rem' }} />
+            <span style={faint}>–</span>
+            <TextInput type="date" value={to} onChange={e => set('to', e.target.value)} aria-label="Games to" style={{ padding: '7px 8px', width: '9.5rem' }} />
+          </span>
+        </Tooltip>
         <label className="flex items-center gap-2 text-xs font-bold cursor-pointer" style={{ color: '#94a3b8' }}>
           <input type="checkbox" checked={includeTest} onChange={e => set('test', e.target.checked ? '' : '0')} className="accent-sky-400" />
           Show test
@@ -135,8 +169,15 @@ export default function IntakeQueuePage() {
                     onClick={() => navigate(`/command/intake/${r.id}`)} data-testid={`row-${r.public_id}`}>
                     <td className="px-4 py-3">
                       <p className="font-bold text-white font-mono text-xs">{r.public_id}</p>
+                      {r.facility && (
+                        <Tooltip content={`From the ${r.facility.name} workspace`} focusable={false}>
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider mt-1 px-1.5 py-0.5 rounded" style={{ backgroundColor: 'rgba(56, 189, 248, 0.12)', color: '#38bdf8' }} data-testid="facility-chip">
+                            <Building2 size={11} aria-hidden="true" />{r.facility.name}
+                          </span>
+                        </Tooltip>
+                      )}
                       <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
-                        <StageChip stage={r.stage} focusable={false} />
+                        <StageChip stage={r.stage} focusable={false} facility={!!r.facility} />
                         <FlagTags flags={flags} synthetic={r.synthetic} focusable={false} />
                       </div>
                     </td>
@@ -145,7 +186,11 @@ export default function IntakeQueuePage() {
                       <p className="text-xs capitalize" style={faint}>{r.submitter.role}</p>
                     </td>
                     <td className="px-4 py-3">
-                      <p style={{ color: '#cfe8ff' }}>{r.athletes.names.join(', ') || <span style={{ color: '#475569' }}>—</span>}</p>
+                      {r.facility_game_id && r.athletes.names.length > 3 ? (
+                        <Tooltip content={r.athletes.names.join(', ')} focusable={false}>
+                          <p style={{ color: '#cfe8ff' }}>{r.athletes.names.length} players</p>
+                        </Tooltip>
+                      ) : <p style={{ color: '#cfe8ff' }}>{r.athletes.names.join(', ') || <span style={{ color: '#475569' }}>—</span>}</p>}
                       {r.athletes.unresolved > 0 && <p className="text-xs" style={{ color: '#fbbf24' }}>{r.athletes.unresolved} to resolve</p>}
                     </td>
                     <td className="px-4 py-3">

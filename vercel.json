@@ -13,8 +13,104 @@
       "destination": "/card-station/index.html"
     },
     {
-      "source": "/((?!api/|_poc/|card-station/).*)",
+      "source": "/",
       "destination": "/index.html"
+    },
+    {
+      "source": "//",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/how-it-works",
+      "destination": "/how-it-works/index.html"
+    },
+    {
+      "source": "/how-it-works/",
+      "destination": "/how-it-works/index.html"
+    },
+    {
+      "source": "/sample-profile",
+      "destination": "/sample-profile/index.html"
+    },
+    {
+      "source": "/sample-profile/",
+      "destination": "/sample-profile/index.html"
+    },
+    {
+      "source": "/tournaments",
+      "destination": "/tournaments/index.html"
+    },
+    {
+      "source": "/tournaments/",
+      "destination": "/tournaments/index.html"
+    },
+    {
+      "source": "/programs",
+      "destination": "/programs/index.html"
+    },
+    {
+      "source": "/programs/",
+      "destination": "/programs/index.html"
+    },
+    {
+      "source": "/facilities",
+      "destination": "/facilities/index.html"
+    },
+    {
+      "source": "/facilities/",
+      "destination": "/facilities/index.html"
+    },
+    {
+      "source": "/families",
+      "destination": "/families/index.html"
+    },
+    {
+      "source": "/families/",
+      "destination": "/families/index.html"
+    },
+    {
+      "source": "/blog",
+      "destination": "/blog/index.html"
+    },
+    {
+      "source": "/blog/",
+      "destination": "/blog/index.html"
+    },
+    {
+      "source": "/blog/baseball-metrics-ages-13-18",
+      "destination": "/blog/baseball-metrics-ages-13-18/index.html"
+    },
+    {
+      "source": "/blog/baseball-metrics-ages-13-18/",
+      "destination": "/blog/baseball-metrics-ages-13-18/index.html"
+    },
+    {
+      "source": "/blog/how-to-record-baseball-game-video-analysis",
+      "destination": "/blog/how-to-record-baseball-game-video-analysis/index.html"
+    },
+    {
+      "source": "/blog/how-to-record-baseball-game-video-analysis/",
+      "destination": "/blog/how-to-record-baseball-game-video-analysis/index.html"
+    },
+    {
+      "source": "/blog/why-youth-baseball-video-analysis-matters",
+      "destination": "/blog/why-youth-baseball-video-analysis-matters/index.html"
+    },
+    {
+      "source": "/blog/why-youth-baseball-video-analysis-matters/",
+      "destination": "/blog/why-youth-baseball-video-analysis-matters/index.html"
+    },
+    {
+      "source": "/book-a-demo",
+      "destination": "/book-a-demo/index.html"
+    },
+    {
+      "source": "/book-a-demo/",
+      "destination": "/book-a-demo/index.html"
+    },
+    {
+      "source": "/((?!api/|_poc/|card-station/).*)",
+      "destination": "/app.html"
     }
   ]
 }

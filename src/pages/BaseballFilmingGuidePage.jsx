@@ -3,9 +3,8 @@ import { Check, ChevronRight, Video } from "lucide-react";
 import { Link } from "react-router-dom";
 import MarketingLayout from "../components/MarketingLayout";
 import { getBlogPost } from "../data/blogPosts";
-import filmingBehindHomePlate from '../assets/blog/filming-behind-home-plate.png';
-import primarySetupDiagram from '../assets/blog/primary-behind-home-plate-setup.svg';
-import secondCameraDiagram from '../assets/blog/optional-second-camera-setup.svg';
+import filmingCameraSetup from '../assets/blog/filming-camera-setup.jpg';
+import primarySetupDiagram from '../assets/blog/primary-behind-home-plate-setup.png';
 
 const learn = [
   "At-bats, swings, contact, and swing-and-miss tendencies",
@@ -98,11 +97,11 @@ export default function BaseballFilmingGuidePage() {
           
           <figure className="article-visual">
           <img
-            src={filmingBehindHomePlate}
-            alt="A stable camera behind home plate recording a baseball game"
+            src={filmingCameraSetup}
+            alt="A phone mounted behind home plate recording a baseball game"
           />
           <figcaption>
-            A stable behind-home-plate view keeps the pitcher, hitter, catcher, and plate in frame—the strongest all-purpose angle for game analysis.
+            A secure phone mount behind home plate helps keep the camera stable through a full game.
           </figcaption>
           </figure>
           
@@ -175,7 +174,7 @@ export default function BaseballFilmingGuidePage() {
                 alt="Diagram showing a stable primary camera setup behind home plate"
               />
               <figcaption>
-                Start with a stable behind-home-plate view. Keep the pitcher, hitter, catcher, and home plate in frame for the strongest all-purpose game footage.
+                Use the behind-home-plate view as the primary camera. A center-field or first-base-line view can add targeted context when available.
               </figcaption>
             </figure>
           </section>
@@ -198,16 +197,6 @@ export default function BaseballFilmingGuidePage() {
               arrival, bat-to-ball contact, a runner’s first move, base touch,
               throw release, and catch.
             </p>
-
-            <figure className="article-visual">
-            <img
-              src={secondCameraDiagram}
-              alt="Diagram showing a primary camera behind home plate and an optional side camera near the first-base line"
-            />
-            <figcaption>
-              Keep the behind-home-plate view as your primary game camera. Add a side camera for targeted clips when a better angle or higher frame rate would be helpful.
-            </figcaption>
-            </figure>
           </section>
           <section>
             <h2>3. Record complete action, not only highlights</h2>
@@ -394,3 +383,4 @@ export default function BaseballFilmingGuidePage() {
     </MarketingLayout>
   );
 }
+

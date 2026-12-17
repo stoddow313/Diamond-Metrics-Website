@@ -1,11 +1,22 @@
 import process from 'node:process'
+import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { vercelRewrites } from './scripts/devRewrites.js'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  // vercelRewrites: local pages follow vercel.json (marketing pages vs app.html), as in production.
+  plugins: [react(), tailwindcss(), vercelRewrites()],
+  build: {
+    rollupOptions: {
+      input: {
+        marketing: resolve(process.cwd(), 'index.html'),
+        app: resolve(process.cwd(), 'app.html'),
+      },
+    },
+  },
   server: {
     // Honor an assigned port (preview harness / busy-port fallback); 5173 default.
     port: Number(process.env.PORT) || 5173,
