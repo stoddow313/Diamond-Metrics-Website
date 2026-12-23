@@ -45,6 +45,20 @@ export function readFacilityUser(body = {}) {
   return { email, role };
 }
 
+// ── Teams ────────────────────────────────────────────────────────────────
+export const TEAM_STATUSES = ['active', 'archived'];
+// A team's name and age division ("12u" and "12 U" are the same division).
+// Fields left out keep what `cur` has.
+export function readTeam(raw = {}, cur = {}) {
+  const name = str(raw.name ?? cur.name, 100).replace(/\s+/g, ' ');
+  if (!name) fail('Name the team.');
+  const age = str(raw.age_group ?? cur.age_group, 30).replace(/\s+/g, ' ');
+  return { name, age_group: /^\d{1,2} ?u$/i.test(age) ? age.replace(' ', '').toUpperCase() : age };
+}
+
+// "Huskers · 12U", or just "GMB 12U" when the name already says it.
+export const teamLabel = t => (t.age_group && !t.name.toLowerCase().includes(t.age_group.toLowerCase()) ? `${t.name} · ${t.age_group}` : t.name);
+
 // ── Rosters ──────────────────────────────────────────────────────────────
 export function readRosterPlayer(raw = {}) {
   const first = str(raw.first_name, 60);
@@ -241,4 +255,11 @@ export function gameWarnings({ game, players = [], sides = {} }) {
 // guest's normalized name.
 export const playerKey = p => (p.roster_id ? `r${p.roster_id}` : `g${normalizeName(`${p.first_name} ${p.last_name}`)}`);
 
-export const sideName = (game, side, teamNames) => (game[`${side}_team_id`] ? teamNames.get(game[`${side}_team_id`]) || 'Team' : game[`${side}_label`] || '');
+// A side's team as the game shows it: what a submitted game was sent with, or
+// the team as it is now while the game is a draft. `teams`: id → { name, age_group }.
+export function sideTeam(game, side, teams) {
+  const id = game[`${side}_team_id`];
+  if (!id) return { name: game[`${side}_label`] || '', age_group: '' };
+  if (game[`${side}_team_name`]) return { name: game[`${side}_team_name`], age_group: game[`${side}_team_age`] || '' };
+  return { name: teams.get(id)?.name || 'Team', age_group: teams.get(id)?.age_group || '' };
+}

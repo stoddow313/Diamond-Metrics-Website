@@ -13,7 +13,7 @@ import { Tooltip } from '../../components/Tooltip';
 import { Field, TextInput, Select, PrimaryButton, GhostButton, ErrorNote } from '../../components/admin/ui';
 import { Card, PageTitle, StatusPill, Banner, SectionTitle, TextArea } from '../intake/ui';
 import { Verified, Chip, FilterChips, CopyLink, TextButton } from './shared';
-import { muted, faint, line, when, where, matchup, fullName, useWorkspace } from './format';
+import { muted, faint, line, when, where, matchup, fullName, teamLabel, isActive, useWorkspace } from './format';
 
 const PAGE_BG = { background: 'linear-gradient(180deg, #06122b 0%, #081a3d 100%)' };
 const HEADER = { borderColor: '#1e3a5f', backgroundColor: 'rgba(6, 18, 43, 0.9)' };
@@ -111,17 +111,20 @@ export function FacilityGamesPage() {
   const scoped = ws.games.filter(g => (!event || String(g.event?.id) === event) && (!team || [g.home.team_id, g.away.team_id].map(String).includes(team)));
   const count = key => scoped.filter(g => GROUPS[key].includes(g.status.key)).length;
   const games = view === 'all' ? scoped : scoped.filter(g => GROUPS[view].includes(g.status.key));
-  const activeEvents = ws.events.filter(e => e.status === 'active');
+  const activeEvents = ws.events.filter(isActive);
+  const teams = ws.teams.filter(isActive);
+  const archivedTeams = ws.teams.filter(t => !isActive(t));
 
   async function start() {
     setBusy(true); setError('');
     try {
       const defaultEvent = event || (activeEvents.length === 1 ? activeEvents[0].id : '');
       const ev = ws.events.find(e => String(e.id) === String(defaultEvent));
+      const home = teams.find(t => String(t.id) === team);
       const r = await api.facilityCreateGame(slug, {
-        event_id: defaultEvent || null, home_team_id: team || null,
+        event_id: defaultEvent || null, home_team_id: home?.id || null,
         game_date: ev?.start_date && ev.start_date >= new Date().toISOString().slice(0, 10) ? ev.start_date : new Date().toISOString().slice(0, 10),
-        division: team ? ws.teams.find(t => String(t.id) === team)?.age_group || '' : '',
+        division: home?.age_group || '',
       });
       navigate(`${base}/games/${r.game.id}`);
     } catch (err) { setError(err.message); setBusy(false); }
@@ -148,7 +151,8 @@ export function FacilityGamesPage() {
             </Select></div>
             <div className="w-36"><Select value={team} onChange={e => set('team', e.target.value)} aria-label="Team">
               <option value="">All teams</option>
-              {ws.teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+              {teams.map(t => <option key={t.id} value={t.id}>{teamLabel(t)}</option>)}
+              {archivedTeams.length > 0 && <optgroup label="Archived">{archivedTeams.map(t => <option key={t.id} value={t.id}>{teamLabel(t)}</option>)}</optgroup>}
             </Select></div>
           </div>
         </div>
@@ -156,7 +160,7 @@ export function FacilityGamesPage() {
         {games.length === 0 ? (
           <Card className="p-10 text-center">
             <p className="text-white font-bold mb-1">{ws.games.length ? 'No games match' : 'No games yet'}</p>
-            <p className="text-sm" style={muted}>{ws.games.length ? 'Try another filter.' : ws.teams.length ? 'Start one with “New game”.' : 'Diamond Metrics is setting up your teams.'}</p>
+            <p className="text-sm" style={muted}>{ws.games.length ? 'Try another filter.' : teams.length ? 'Start one with “New game”.' : <NoTeams ws={ws} base={base} />}</p>
           </Card>
         ) : (
           <div className="flex flex-col gap-2.5">
@@ -185,7 +189,7 @@ export function FacilityGamesPage() {
       <aside className="flex flex-col gap-6">
         <Card className="p-5">
           <SectionTitle aside={<Link to={`${base}/teams`} className="text-xs font-bold hover:underline" style={{ color: '#38bdf8' }}>All</Link>}>Teams</SectionTitle>
-          {ws.teams.length === 0 ? <p className="text-sm" style={faint}>None yet.</p> : ws.teams.map(t => (
+          {teams.length === 0 ? <p className="text-sm" style={faint}>None yet.</p> : teams.map(t => (
             <Link key={t.id} to={`${base}/teams/${t.id}`} className="flex items-center justify-between gap-3 py-1.5 hover:underline">
               <span className="text-sm font-bold text-white truncate">{t.name}</span>
               <span className="text-xs inline-flex items-center gap-1 shrink-0" style={faint}><Users size={12} aria-hidden="true" />{t.players}</span>
@@ -235,26 +239,112 @@ function GameCard({ g, to }) {
 }
 
 // ── Teams and rosters ────────────────────────────────────────────────────
+function NoTeams({ ws, base }) {
+  if (!ws.viewer.can_manage_teams) return 'Your facility admin adds the teams.';
+  return <Link to={`${base}/teams?new=1`} className="font-bold hover:underline" style={{ color: '#38bdf8' }}>Add your first team</Link>;
+}
+
 export function FacilityTeamsPage() {
-  const { ws, base } = useWorkspace();
+  const { ws, slug, base, reload } = useWorkspace();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const manage = ws.viewer.can_manage_teams;
+  const [editing, setEditing] = useState(params.get('new') && manage ? 'new' : null);   // 'new' | team
+  const [error, setError] = useState('');
+  const active = ws.teams.filter(isActive);
+  const archived = ws.teams.filter(t => !isActive(t));
+  const edit = t => { setError(''); setEditing(t); window.scrollTo(0, 0); };
+
+  async function save(body) {
+    setError('');
+    try {
+      if (editing === 'new') {
+        const { team } = await api.facilityCreateTeam(slug, body);
+        await reload();
+        navigate(`${base}/teams/${team.id}`);   // the roster comes next
+        return;
+      }
+      await api.facilityUpdateTeam(slug, editing.id, body);
+      await reload();
+      setEditing(null);
+    } catch (err) { setError(err.message); }
+  }
+  async function setStatus(t, status) {
+    setError('');
+    try { await api.facilityUpdateTeam(slug, t.id, { status }); if (editing?.id === t.id) setEditing(null); await reload(); }
+    catch (err) { setError(err.message); }
+  }
+
+  // The name's link covers the card; the buttons sit above it.
+  const card = t => (
+    <Card key={t.id} className="relative p-5 hover:bg-slate-800/40 transition-colors" data-testid={`team-${t.id}`}>
+      <div className="flex items-start justify-between gap-3">
+        <Link to={`${base}/teams/${t.id}`} className="text-base font-bold text-white min-w-0 break-words after:absolute after:inset-0 after:rounded-2xl">{t.name}</Link>
+        {manage && (
+          <span className="relative z-10 flex items-center gap-3 shrink-0">
+            <TextButton onClick={() => edit(t)} aria-label={`Edit ${t.name}`}>Edit</TextButton>
+            {isActive(t)
+              ? <Tooltip content="Archive — hides it from new games and events. Its roster and games stay."><button type="button" aria-label={`Archive ${t.name}`} className="p-1 cursor-pointer" style={faint} onClick={() => setStatus(t, 'archived')}><Archive size={14} /></button></Tooltip>
+              : <TextButton tone="#38bdf8" onClick={() => setStatus(t, 'active')} aria-label={`Restore ${t.name}`}>Restore</TextButton>}
+          </span>
+        )}
+      </div>
+      <p className="text-xs mt-1" style={muted}>{[t.age_group, t.level].filter(Boolean).join(' · ') || '—'}</p>
+      <p className="text-xs mt-3 flex items-center gap-3" style={faint}>
+        <span className="inline-flex items-center gap-1"><Users size={13} aria-hidden="true" />{t.players} player{t.players === 1 ? '' : 's'}</span>
+        {t.confirmed > 0 && <span className="relative z-10 inline-flex items-center gap-1"><Verified size={13} />{t.confirmed}</span>}
+      </p>
+    </Card>
+  );
+  const grid = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4';
+
   return (
-    <div>
-      <PageTitle title="Teams" hint="Each team keeps its own roster. Diamond Metrics adds teams to your workspace; you keep the players up to date." />
-      {ws.teams.length === 0 ? <Card className="p-10 text-center"><p className="text-sm" style={muted}>Diamond Metrics is setting up your teams.</p></Card> : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {ws.teams.map(t => (
-            <Link key={t.id} to={`${base}/teams/${t.id}`} className="block rounded-2xl border p-5 hover:bg-slate-800/40 transition-colors" style={{ backgroundColor: 'rgba(15, 23, 42, 0.78)', borderColor: '#1e3a5f' }} data-testid={`team-${t.id}`}>
-              <p className="text-base font-bold text-white">{t.name}</p>
-              <p className="text-xs mt-1" style={muted}>{[t.age_group, t.level].filter(Boolean).join(' · ') || '—'}</p>
-              <p className="text-xs mt-3 flex items-center gap-3" style={faint}>
-                <span className="inline-flex items-center gap-1"><Users size={13} aria-hidden="true" />{t.players} players</span>
-                {t.confirmed > 0 && <span className="inline-flex items-center gap-1"><Verified size={13} />{t.confirmed}</span>}
-              </p>
-            </Link>
-          ))}
-        </div>
+    <div data-testid="facility-teams">
+      <PageTitle title="Teams" hint={`Each team keeps its own roster. ${manage ? 'Games you’ve submitted keep the team name, division and lineup they were sent with, whatever you change here.' : 'Your facility admin adds, renames and archives teams.'}`}
+        actions={manage && !editing && <PrimaryButton type="button" onClick={() => edit('new')}><span className="inline-flex items-center gap-1.5"><Plus size={16} aria-hidden="true" />New team</span></PrimaryButton>} />
+      {!editing && <ErrorNote>{error}</ErrorNote>}
+      {editing && <TeamForm key={editing.id || 'new'} team={editing === 'new' ? null : editing} error={error} onSave={save} onCancel={() => { setEditing(null); setError(''); }} />}
+      {active.length === 0 && !editing && <Card className="p-10 text-center"><p className="text-sm" style={muted}>{manage ? 'No teams yet.' : <NoTeams ws={ws} base={base} />}</p></Card>}
+      {active.length > 0 && <div className={grid}>{active.map(card)}</div>}
+      {archived.length > 0 && (
+        <details className="mt-6" data-testid="archived-teams">
+          <summary className="text-xs font-bold cursor-pointer" style={muted}>Archived ({archived.length})</summary>
+          <div className={`${grid} mt-3`}>{archived.map(card)}</div>
+        </details>
       )}
     </div>
+  );
+}
+
+const AGE_DIVISIONS = ['8U', '9U', '10U', '11U', '12U', '13U', '14U', '15U', '16U', '17U', '18U'];
+
+function TeamForm({ team, error, onSave, onCancel }) {
+  const [v, setV] = useState({ name: team?.name || '', age_group: team?.age_group || '' });
+  const [busy, setBusy] = useState(false);
+  const set = k => e => setV(x => ({ ...x, [k]: e.target.value }));
+  async function submit(e) {
+    e.preventDefault();
+    setBusy(true);
+    await onSave(v);
+    setBusy(false);
+  }
+  return (
+    <Card className="p-5 mb-6" data-testid="team-form">
+      <form onSubmit={submit} className="flex flex-col gap-4">
+        <ErrorNote>{error}</ErrorNote>
+        <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-3 max-w-2xl">
+          <Field label="Name" hint={team?.shared ? 'This team is also used outside your workspace, so a new name or division shows here only.' : undefined}>
+            <TextInput value={v.name} onChange={set('name')} required maxLength={100} placeholder="GMB 12U" autoFocus />
+          </Field>
+          <Field label="Age division"><TextInput value={v.age_group} onChange={set('age_group')} maxLength={30} placeholder="12U" list="age-divisions" /></Field>
+          <datalist id="age-divisions">{AGE_DIVISIONS.map(a => <option key={a} value={a} />)}</datalist>
+        </div>
+        <div className="flex gap-2">
+          <PrimaryButton type="submit" disabled={busy || !v.name.trim()}>{busy ? 'Saving…' : team ? 'Save' : 'Create team'}</PrimaryButton>
+          <GhostButton type="button" onClick={onCancel}>Cancel</GhostButton>
+        </div>
+      </form>
+    </Card>
   );
 }
 
@@ -269,7 +359,9 @@ export function FacilityRosterPage() {
   const [paste, setPaste] = useState(null);       // null | { text, parsed }
   const [editing, setEditing] = useState(null);   // { id, ...fields }
   const [notice, setNotice] = useState('');
+  const [teamForm, setTeamForm] = useState(false);
   const canEdit = ws.viewer.can_edit;
+  const manage = ws.viewer.can_manage_teams;
 
   const load = useCallback(() => api.facilityTeam(slug, teamId).then(setData).catch(err => setError(err.message)), [slug, teamId]);
   useEffect(() => { load(); }, [load]);
@@ -292,10 +384,17 @@ export function FacilityRosterPage() {
     <div data-testid="facility-roster">
       <Link to={`${base}/teams`} className="text-xs hover:underline" style={faint}>← Teams</Link>
       <PageTitle title={team.name} hint="Edits here never change games already recorded — each game keeps the lineup it was saved with. A check mark means Diamond Metrics has confirmed the player’s identity."
-        actions={canEdit && !paste && <GhostButton type="button" onClick={() => setPaste({ text: '', parsed: null })}><span className="inline-flex items-center gap-1.5"><ClipboardPaste size={15} aria-hidden="true" />Paste a roster</span></GhostButton>}>
-        {[team.age_group, team.level].filter(Boolean).join(' · ')}{team.age_group || team.level ? ' · ' : ''}{roster.length} players
+        actions={!paste && !teamForm && <>
+          {manage && !isActive(team) && <GhostButton type="button" onClick={() => run(() => api.facilityUpdateTeam(slug, teamId, { status: 'active' }))}><span className="inline-flex items-center gap-1.5"><RotateCcw size={15} aria-hidden="true" />Restore</span></GhostButton>}
+          {manage && <GhostButton type="button" onClick={() => { setError(''); setTeamForm(true); }}><span className="inline-flex items-center gap-1.5"><Pencil size={15} aria-hidden="true" />Edit team</span></GhostButton>}
+          {canEdit && <GhostButton type="button" onClick={() => setPaste({ text: '', parsed: null })}><span className="inline-flex items-center gap-1.5"><ClipboardPaste size={15} aria-hidden="true" />Paste a roster</span></GhostButton>}
+        </>}>
+        {[team.age_group, team.level].filter(Boolean).join(' · ')}{team.age_group || team.level ? ' · ' : ''}{roster.length} player{roster.length === 1 ? '' : 's'}
+        {!isActive(team) && <span className="ml-2"><Chip tip="Hidden from new games and events">Archived</Chip></span>}
       </PageTitle>
-      <ErrorNote>{error}</ErrorNote>
+      {teamForm
+        ? <TeamForm team={team} error={error} onSave={body => run(() => api.facilityUpdateTeam(slug, teamId, body), () => setTeamForm(false))} onCancel={() => { setTeamForm(false); setError(''); }} />
+        : <ErrorNote>{error}</ErrorNote>}
       {notice && <Banner tone="success" className="mb-4">{notice}</Banner>}
 
       {paste && (
@@ -476,7 +575,7 @@ export function FacilityEventsPage() {
       <PageTitle title="Events" hint="Tournaments, showcases and league weekends. Every game belongs to one."
         actions={canEdit && !editing && <PrimaryButton type="button" onClick={() => setEditing('new')}><span className="inline-flex items-center gap-1.5"><Plus size={16} aria-hidden="true" />New event</span></PrimaryButton>} />
       <ErrorNote>{error}</ErrorNote>
-      {editing && <EventForm teams={ws.teams} event={editing === 'new' ? null : editing} onSave={save} onCancel={() => { setEditing(null); setError(''); }} />}
+      {editing && <EventForm teams={ws.teams.filter(t => isActive(t) || editing.teams?.some(x => x.team_id === t.id))} event={editing === 'new' ? null : editing} onSave={save} onCancel={() => { setEditing(null); setError(''); }} />}
       <div className="flex flex-col gap-3">
         {active.length === 0 && !editing && <Card className="p-10 text-center"><p className="text-sm" style={muted}>No events yet.</p></Card>}
         {active.map(row)}
@@ -524,7 +623,7 @@ function EventForm({ teams, event, onSave, onCancel }) {
             {teams.map(t => (
               <div key={t.id} className="flex items-center gap-3">
                 <label className="flex items-center gap-2 text-sm cursor-pointer w-56" style={{ color: '#cbd5e1' }}>
-                  <input type="checkbox" checked={t.id in v.teams} onChange={() => toggle(t)} className="w-4 h-4 accent-sky-400" />{t.name}
+                  <input type="checkbox" checked={t.id in v.teams} onChange={() => toggle(t)} className="w-4 h-4 accent-sky-400" />{teamLabel(t)}
                 </label>
                 {t.id in v.teams && <div className="w-36"><TextInput value={v.teams[t.id]} onChange={e => setV(x => ({ ...x, teams: { ...x.teams, [t.id]: e.target.value } }))} placeholder="Division" aria-label={`${t.name} division`} style={{ padding: '6px 8px' }} /></div>}
               </div>
@@ -569,7 +668,7 @@ export function FacilityPeoplePage() {
         <Card className="p-5 mb-6">
           <form className="flex flex-wrap gap-3 items-end" onSubmit={e => { e.preventDefault(); run(() => api.facilityAddUser(slug, { email, role }), r => { setFresh({ email, token: r.token, reset: false }); setEmail(''); }); }}>
             <div className="flex-1 min-w-[14rem]"><Field label="Email"><TextInput type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="coach@example.com" /></Field></div>
-            <div className="w-40"><Field label="Role" hint="Admins can add and remove people. Everyone can edit games and rosters."><Select value={role} onChange={e => setRole(e.target.value)}><option value="member">Member</option><option value="admin">Facility admin</option></Select></Field></div>
+            <div className="w-40"><Field label="Role" hint="Admins can also manage teams and people. Everyone can edit games and rosters."><Select value={role} onChange={e => setRole(e.target.value)}><option value="member">Member</option><option value="admin">Facility admin</option></Select></Field></div>
             <PrimaryButton type="submit">Add person</PrimaryButton>
           </form>
         </Card>

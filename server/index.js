@@ -1039,7 +1039,7 @@ app.get('/api/staff/overview', requireStaff, (req, res) => {
   // Facility upload workspaces this login belongs to (server/facilityRoutes.js).
   const facilities = db.prepare(
     `SELECT f.id, f.slug, f.name, f.status, fu.role,
-            (SELECT COUNT(*) FROM facility_teams WHERE facility_id = f.id) AS teams
+            (SELECT COUNT(*) FROM facility_teams WHERE facility_id = f.id AND status = 'active') AS teams
      FROM facility_users fu JOIN facilities f ON f.id = fu.facility_id
      WHERE fu.email = ? AND f.status != 'archived' ORDER BY f.name`
   ).all(req.staff.email);

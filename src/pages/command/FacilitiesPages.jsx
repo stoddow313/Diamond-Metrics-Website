@@ -11,7 +11,7 @@ import { Tooltip, InfoTip } from '../../components/Tooltip';
 import { TextArea } from '../intake/ui';
 import { StageChip, Tag, Panel, Toast } from './intakeShared';
 import { Verified, CopyLink, TextButton, FilterChips } from '../facility/shared';
-import { muted, faint, line, when, matchup, fullName } from '../facility/format';
+import { muted, faint, line, when, matchup, fullName, teamLabel } from '../facility/format';
 
 const STATUS_TONE = { active: '#4ade80', paused: '#fbbf24', archived: '#64748b' };
 const CONFIDENCE_TONE = { high: '#4ade80', medium: '#fbbf24', low: '#94a3b8' };
@@ -215,7 +215,7 @@ function TeamsTab({ data, act, can }) {
         </Panel>
       )}
       {data.teams.map(t => (
-        <Panel key={t.id} title={t.name} testId={`fteam-${t.id}`}
+        <Panel key={t.id} title={<span className="inline-flex items-center gap-2">{teamLabel(t)}{t.status === 'archived' && <Tag>archived</Tag>}{t.name !== t.record_name && <Tooltip content="This facility’s own name for a team others use too. The team record keeps its name."><span className="text-xs font-normal normal-case tracking-normal" style={faint}>record: {t.record_name}</span></Tooltip>}</span>} testId={`fteam-${t.id}`}
           aside={<span className="flex items-center gap-3 text-xs">
             <span style={muted}>{t.players} players · <span style={{ color: t.confirmed === t.players ? '#4ade80' : '#fbbf24' }}>{t.confirmed} confirmed</span></span>
             <TextButton tone="#38bdf8" onClick={() => setOpen(open === t.id ? null : t.id)}>{open === t.id ? 'Close' : 'Roster & identity'}</TextButton>

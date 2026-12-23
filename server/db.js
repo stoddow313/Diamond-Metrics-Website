@@ -1708,6 +1708,26 @@ addColumnIfMissing('intake_submissions', 'facility_id', 'facility_id INTEGER REF
 addColumnIfMissing('intake_athletes', 'facility_roster_id', 'facility_roster_id INTEGER REFERENCES facility_roster(id)');
 addColumnIfMissing('intake_athletes', 'facility_key', "facility_key TEXT NOT NULL DEFAULT ''");
 addColumnIfMissing('intake_athletes', 'team_id', 'team_id INTEGER REFERENCES teams(id)');
+// A facility runs its own team list. status hides a finished team from new
+// games and events without touching its record; name / age_group are this
+// workspace's own wording for a team it shares with others (NULL: the team
+// record's), so a facility never renames somebody else's team.
+addColumnIfMissing('facility_teams', 'status', "status TEXT NOT NULL DEFAULT 'active'");   // active | archived
+addColumnIfMissing('facility_teams', 'name', 'name TEXT');
+addColumnIfMissing('facility_teams', 'age_group', 'age_group TEXT');
+// A submitted game keeps the team names and age divisions it was sent with
+// ('' while a draft, which follows the team), and so does an attached job.
+for (const side of ['home', 'away']) {
+  addColumnIfMissing('facility_games', `${side}_team_name`, `${side}_team_name TEXT NOT NULL DEFAULT ''`);
+  addColumnIfMissing('facility_games', `${side}_team_age`, `${side}_team_age TEXT NOT NULL DEFAULT ''`);
+  // Games submitted before these columns existed.
+  db.exec(
+    `UPDATE facility_games SET (${side}_team_name, ${side}_team_age) = (SELECT t.name, COALESCE(t.age_group, '') FROM teams t WHERE t.id = ${side}_team_id)
+      WHERE ${side}_team_id IS NOT NULL AND ${side}_team_name = '' AND submission_id IN (SELECT id FROM intake_submissions WHERE status != 'draft')`
+  );
+}
+addColumnIfMissing('facility_history_links', 'team_name', "team_name TEXT NOT NULL DEFAULT ''");
+db.exec(`UPDATE facility_history_links SET team_name = COALESCE((SELECT t.name FROM cmd_jobs j JOIN teams t ON t.id = j.team_id WHERE j.id = job_id), '') WHERE team_name = ''`);
 // A reset invite replaces an existing staff login's password (a facility user
 // who lost theirs); a plain invite creates the login.
 addColumnIfMissing('staff_invites', 'reset', 'reset INTEGER NOT NULL DEFAULT 0');
