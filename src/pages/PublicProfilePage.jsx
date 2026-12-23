@@ -942,6 +942,14 @@ export default function PublicProfilePage({ portal = false }) {
       .catch(() => setCard(null));
   }, [slug, portal]);
 
+  // A parent's login may cover several players: show another one.
+  async function switchPlayer(id) {
+    try {
+      await api.portalPlayer(id);
+      window.location.reload();   // every panel here reads the signed-in player
+    } catch (err) { setError(err.message); }
+  }
+
   async function handleSignOut() {
     await logout();
     navigate('/login');
@@ -1011,12 +1019,19 @@ export default function PublicProfilePage({ portal = false }) {
     <div className="min-h-screen pb-10" style={pageBg}>
       {/* Site header */}
       <header className="border-b" style={headerBar}>
-        <div className="max-w-[1400px] mx-auto px-4 md:px-6 py-3 flex items-center justify-between gap-3">
+        <div className={`max-w-[1400px] mx-auto px-4 md:px-6 py-3 flex items-center justify-between gap-3 ${portal ? 'flex-wrap' : ''}`}>
           <Link to="/" className="min-w-0"><BrandMark /></Link>
-          <div className="flex items-center gap-2 shrink-0">
-            {portal && (
+          {/* The portal has more buttons than a phone is wide: they take their own lines there. */}
+          <div className={`flex items-center gap-2 ${portal ? 'flex-wrap' : 'shrink-0'}`}>
+            {portal && (data.players?.length > 1 ? (
+              <select value={data.player_id} onChange={e => switchPlayer(Number(e.target.value))} aria-label="Player"
+                className="text-xs font-bold px-2.5 py-2 rounded-lg border cursor-pointer outline-none focus:border-sky-400 max-w-[9rem] sm:max-w-none"
+                style={{ backgroundColor: 'rgba(30, 41, 59, 0.95)', borderColor: '#334155', color: text.body }}>
+                {data.players.map(p => <option key={p.id} value={p.id}>{p.first_name} {p.last_name}</option>)}
+              </select>
+            ) : (
               <span className="hidden sm:inline text-xs font-bold uppercase tracking-wider mr-1" style={{ color: text.faint }}>My Profile</span>
-            )}
+            ))}
             {intake?.enabled && portal && (
               <Link to="/submissions" className="hidden sm:inline text-xs font-bold px-3.5 py-2 rounded-lg border whitespace-nowrap hover:bg-slate-800" style={{ borderColor: '#334155', color: text.body }}>
                 My submissions

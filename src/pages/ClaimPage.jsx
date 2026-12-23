@@ -4,7 +4,8 @@ import { api, setToken } from '../lib/api';
 import BrandMark from '../components/BrandMark';
 
 // Invite-claim: the operator sends a per-player link; the player/parent sets
-// an email + password here and lands in their portal.
+// an email + password here and lands in their portal. Someone who already has
+// a player login signs in with it instead, which adds this player to it.
 export default function ClaimPage() {
   const { token } = useParams();
   const [info, setInfo] = useState(null);
@@ -14,6 +15,7 @@ export default function ClaimPage() {
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [existing, setExisting] = useState(false);
 
   useEffect(() => {
     api.inviteInfo(token)
@@ -24,20 +26,23 @@ export default function ClaimPage() {
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
-    if (password !== confirm) {
+    if (!existing && password !== confirm) {
       setError('Passwords do not match.');
       return;
     }
     setBusy(true);
     try {
-      const { token: session } = await api.claimInvite(token, email, password);
+      const { token: session } = await api.claimInvite(token, { email, password, existing });
       setToken(session);
       window.location.href = '/me'; // full reload so AuthContext picks up the session
     } catch (err) {
       setError(err.message);
       setBusy(false);
+      if (err.code === 'login_exists') { setExisting(true); setPassword(''); }
+      if (err.code === 'no_login') setExisting(false);
     }
   }
+  const toggle = () => { setExisting(x => !x); setError(''); setPassword(''); setConfirm(''); };
 
   const inputClass = 'w-full px-4 py-3 rounded-xl border text-white text-sm outline-none focus:border-sky-400';
   const inputStyle = { backgroundColor: 'rgba(30, 41, 59, 0.95)', borderColor: '#334155' };
@@ -67,9 +72,10 @@ export default function ClaimPage() {
             </div>
           ) : (
             <>
-              <h2 className="text-2xl font-bold text-white mb-1">Claim your account</h2>
+              <h2 className="text-2xl font-bold text-white mb-1">{existing ? `Add ${info.player.first_name} to your login` : 'Claim your account'}</h2>
               <p className="text-sm mb-8" style={{ color: '#94a3b8' }}>
-                Set up login details for <b className="text-white">{info.player.first_name} {info.player.last_name}</b>'s Diamond Metrics profile.
+                {existing ? <>Sign in to see <b className="text-white">{info.player.first_name} {info.player.last_name}</b>’s profile alongside your other players.</>
+                  : <>Set up login details for <b className="text-white">{info.player.first_name} {info.player.last_name}</b>’s Diamond Metrics profile.</>}
               </p>
 
               {error && (
@@ -84,20 +90,26 @@ export default function ClaimPage() {
                 </div>
                 <div className="flex flex-col gap-2">
                   <label className="text-sm font-bold" style={{ color: '#cfe8ff' }}>Password</label>
-                  <input type="password" required minLength={8} value={password} onChange={e => setPassword(e.target.value)}
-                    placeholder="At least 8 characters" className={inputClass} style={inputStyle} />
+                  <input type="password" required minLength={existing ? undefined : 8} value={password} onChange={e => setPassword(e.target.value)}
+                    placeholder={existing ? 'Your password' : 'At least 8 characters'} autoComplete={existing ? 'current-password' : 'new-password'} className={inputClass} style={inputStyle} />
                 </div>
-                <div className="flex flex-col gap-2">
-                  <label className="text-sm font-bold" style={{ color: '#cfe8ff' }}>Confirm password</label>
-                  <input type="password" required value={confirm} onChange={e => setConfirm(e.target.value)}
-                    placeholder="Repeat your password" className={inputClass} style={inputStyle} />
-                </div>
+                {!existing && (
+                  <div className="flex flex-col gap-2">
+                    <label className="text-sm font-bold" style={{ color: '#cfe8ff' }}>Confirm password</label>
+                    <input type="password" required value={confirm} onChange={e => setConfirm(e.target.value)}
+                      placeholder="Repeat your password" autoComplete="new-password" className={inputClass} style={inputStyle} />
+                  </div>
+                )}
                 <button type="submit" disabled={busy}
                   className="w-full py-3 rounded-xl font-bold text-sm cursor-pointer transition-transform hover:-translate-y-0.5 disabled:opacity-60"
                   style={{ backgroundColor: '#38bdf8', color: '#0f172a' }}>
-                  {busy ? 'Creating account…' : 'Create account'}
+                  {existing ? (busy ? 'Adding…' : `Add ${info.player.first_name}`) : busy ? 'Creating account…' : 'Create account'}
                 </button>
               </form>
+              <div className="flex items-center justify-between gap-3 mt-5 text-xs font-bold" style={{ color: '#38bdf8' }}>
+                <button type="button" onClick={toggle} className="hover:underline cursor-pointer">{existing ? 'Create a new login instead' : 'I already have a player login'}</button>
+                {existing && <Link to={`/forgot-password${email ? `?email=${encodeURIComponent(email)}` : ''}`} className="hover:underline">Forgot your password?</Link>}
+              </div>
             </>
           )}
         </div>

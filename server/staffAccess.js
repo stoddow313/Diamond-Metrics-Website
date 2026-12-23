@@ -3,7 +3,7 @@
 // staff account yet. Shared by index.js (teams, tournaments) and
 // eventRoutes.js (events).
 import { randomBytes } from 'node:crypto';
-import { hashPassword } from './db.js';
+import { hashPassword, verifyPassword } from './db.js';
 
 // Existing account → no invite needed, the assignment alone grants access.
 export function upsertStaffInvite(db, email) {
@@ -57,6 +57,12 @@ export function mountStaffInviteRoutes(app, { db, principals }) {
     const password = String((req.body || {}).password || '');
     if (!name) return res.status(400).json({ error: 'Name is required' });
     if (password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters' });
+    // Sign-in tries player logins first: the same password on both would
+    // always open the player profile, never this.
+    const parent = db.prepare('SELECT password_hash FROM player_users WHERE email = ?').get(invite.email);
+    if (parent && verifyPassword(password, parent.password_hash)) {
+      return res.status(409).json({ error: 'That is the password for your player profile login. Choose a different one here, so each password opens the right place.' });
+    }
     // A reset link (issued from a facility's people list): a new password for
     // the existing login, and every session it had ends.
     if (invite.reset) {

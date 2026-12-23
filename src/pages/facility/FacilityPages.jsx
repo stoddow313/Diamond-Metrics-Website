@@ -4,12 +4,12 @@
 // record; staff review it in Command. docs/COMMAND_OPS.md §3.26.
 import { useCallback, useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Film, Plus, Users, ClipboardPaste, Pencil, Trophy, Archive, RotateCcw, Upload } from 'lucide-react';
+import { Film, Plus, Users, ClipboardPaste, Pencil, Trophy, Archive, RotateCcw, Upload, Mail } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../lib/api';
 import { fmtDate, timeAgo, INTERNAL_ROLES } from '../../lib/intake';
 import BrandMark from '../../components/BrandMark';
-import { Tooltip } from '../../components/Tooltip';
+import { Tooltip, InfoTip } from '../../components/Tooltip';
 import { Field, TextInput, Select, PrimaryButton, GhostButton, ErrorNote } from '../../components/admin/ui';
 import { Card, PageTitle, StatusPill, Banner, SectionTitle, TextArea } from '../intake/ui';
 import { Verified, Chip, FilterChips, CopyLink, TextButton } from './shared';
@@ -362,6 +362,8 @@ export function FacilityRosterPage() {
   const [teamForm, setTeamForm] = useState(false);
   const canEdit = ws.viewer.can_edit;
   const manage = ws.viewer.can_manage_teams;
+  // Facility admins only: the address each player's claim link will go to.
+  const emails = !!ws.viewer.can_see_emails;
 
   const load = useCallback(() => api.facilityTeam(slug, teamId).then(setData).catch(err => setError(err.message)), [slug, teamId]);
   useEffect(() => { load(); }, [load]);
@@ -371,14 +373,30 @@ export function FacilityRosterPage() {
     try { const r = await fn(); after?.(r); await load(); reload().catch(() => {}); }
     catch (err) { setError(err.message); }
   }
-  const added = r => setNotice(`${r.added} added${r.duplicates.length ? ` · already on the roster: ${r.duplicates.join(', ')}` : ''}`);
+  const added = r => setNotice([
+    (r.added > 0 || !r.emails_added) && `${r.added} added`,
+    r.emails_added > 0 && `${r.emails_added} parent email${r.emails_added === 1 ? '' : 's'} added`,
+    r.duplicates.length > 0 && `already on the roster: ${r.duplicates.join(', ')}`,
+    r.emails_kept?.length > 0 && `kept the email already on file for ${r.emails_kept.join(', ')}`,
+    r.emails_ignored > 0 && 'parent emails weren’t saved — a facility admin adds those',
+  ].filter(Boolean).join(' · '));
+  const add = () => run(() => api.facilityAddPlayers(slug, teamId, [draft]), r => { added(r); setDraft(BLANK_PLAYER); });
+  const save = () => run(() => api.facilityUpdatePlayer(slug, editing.id, editing), () => setEditing(null));
+  const edit = p => setEditing({ id: p.id, ...BLANK_PLAYER, ...Object.fromEntries(Object.entries(p).map(([k, v]) => [k, v ?? ''])) });
+  // Enter in a row's box does what its button does.
+  const onEnter = fn => e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); fn(); } };
 
   if (!data) return error ? <Banner tone="error">{error}</Banner> : <p style={muted}>Loading…</p>;
   const { team, roster, removed } = data;
   // Names already on the roster are shown greyed and left out of the add.
   const nameKey = p => `${p.first_name} ${p.last_name}`.trim().toLowerCase().replace(/\s+/g, ' ');
-  const onRoster = new Set(roster.map(nameKey));
-  const fresh = paste?.parsed ? paste.parsed.players.filter(p => !onRoster.has(nameKey(p))) : [];
+  // Pasting someone again still fills in a parent email they were missing.
+  const onRoster = new Map(roster.map(p => [nameKey(p), p]));
+  const fillsEmail = p => emails && !!p.parent_email && onRoster.has(nameKey(p)) && !onRoster.get(nameKey(p)).parent_email;
+  const pasted = paste?.parsed?.players || [];
+  const fresh = pasted.filter(p => !onRoster.has(nameKey(p)));
+  const fills = pasted.filter(fillsEmail);
+  const noEmail = emails ? roster.filter(p => !p.parent_email).length : 0;
 
   return (
     <div data-testid="facility-roster">
@@ -390,6 +408,7 @@ export function FacilityRosterPage() {
           {canEdit && <GhostButton type="button" onClick={() => setPaste({ text: '', parsed: null })}><span className="inline-flex items-center gap-1.5"><ClipboardPaste size={15} aria-hidden="true" />Paste a roster</span></GhostButton>}
         </>}>
         {[team.age_group, team.level].filter(Boolean).join(' · ')}{team.age_group || team.level ? ' · ' : ''}{roster.length} player{roster.length === 1 ? '' : 's'}
+        {noEmail > 0 && <span style={{ color: '#fbbf24' }}> · {noEmail} without a parent email</span>}
         {!isActive(team) && <span className="ml-2"><Chip tip="Hidden from new games and events">Archived</Chip></span>}
       </PageTitle>
       {teamForm
@@ -399,10 +418,10 @@ export function FacilityRosterPage() {
 
       {paste && (
         <Card className="p-5 mb-6" data-testid="roster-paste">
-          <SectionTitle hint="One player per line — e.g. “12 Sam Smith SS” or “Smith, Sam #12”. Copy it straight from a spreadsheet or GameChanger.">Paste a roster</SectionTitle>
+          <SectionTitle hint={`One player per line — e.g. “12 Sam Smith SS” or “Smith, Sam #12”${emails ? ', with a parent’s email if you have it. Players already on the roster just get their missing email.' : '.'} Copy it straight from a spreadsheet or GameChanger.`}>Paste a roster</SectionTitle>
           {!paste.parsed ? (
             <>
-              <TextArea rows={8} value={paste.text} onChange={e => setPaste({ text: e.target.value, parsed: null })} placeholder={'12 Sam Smith SS\n4 Jordan Lee C/1B\n…'} />
+              <TextArea rows={8} value={paste.text} onChange={e => setPaste({ text: e.target.value, parsed: null })} placeholder={emails ? '12 Sam Smith SS parent@example.com\n4 Jordan Lee C/1B parent@example.com\n…' : '12 Sam Smith SS\n4 Jordan Lee C/1B\n…'} />
               <div className="flex gap-2 mt-3">
                 <PrimaryButton type="button" disabled={!paste.text.trim()} onClick={() => run(() => api.facilityParseRoster(slug, paste.text), r => setPaste(p => ({ ...p, parsed: r })))}>Preview</PrimaryButton>
                 <GhostButton type="button" onClick={() => setPaste(null)}>Cancel</GhostButton>
@@ -411,19 +430,21 @@ export function FacilityRosterPage() {
           ) : (
             <>
               <div className="flex flex-col">
-                {paste.parsed.players.map((p, i) => (
-                  <div key={i} className="py-1.5 border-t first:border-t-0 text-sm flex items-center gap-3" style={{ ...line, opacity: onRoster.has(nameKey(p)) ? 0.5 : 1 }}>
+                {pasted.map((p, i) => (
+                  <div key={i} className="py-1.5 border-t first:border-t-0 text-sm flex items-center gap-3 flex-wrap" style={{ ...line, opacity: onRoster.has(nameKey(p)) && !fillsEmail(p) ? 0.5 : 1 }}>
                     <span className="w-8 text-right font-mono" style={muted}>{p.jersey || '—'}</span>
                     <span className="text-white">{fullName(p)}</span>
                     <span style={faint}>{p.positions}</span>
-                    {onRoster.has(nameKey(p)) && <Chip>On the roster</Chip>}
+                    {emails && p.parent_email && <span className="break-all" style={muted}>{p.parent_email}</span>}
+                    {onRoster.has(nameKey(p)) && (fillsEmail(p) ? <Chip tone="#4ade80" bg="rgba(74, 222, 128, 0.12)">Adds email</Chip> : <Chip>On the roster</Chip>)}
                   </div>
                 ))}
               </div>
               {paste.parsed.skipped.length > 0 && <p className="text-xs mt-3" style={{ color: '#fbbf24' }}>Couldn’t read: {paste.parsed.skipped.join(' · ')}</p>}
+              {emails && paste.parsed.extra_emails?.length > 0 && <p className="text-xs mt-3" style={{ color: '#fbbf24' }}>One email per player — kept the first for {paste.parsed.extra_emails.join(', ')}</p>}
               <div className="flex gap-2 mt-4">
-                <PrimaryButton type="button" disabled={!fresh.length} onClick={() => run(() => api.facilityAddPlayers(slug, teamId, fresh), r => { added(r); setPaste(null); })}>
-                  Add {fresh.length} player{fresh.length === 1 ? '' : 's'}
+                <PrimaryButton type="button" disabled={!fresh.length && !fills.length} onClick={() => run(() => api.facilityAddPlayers(slug, teamId, [...fresh, ...fills]), r => { added(r); setPaste(null); })}>
+                  Add {[(fresh.length > 0 || !fills.length) && `${fresh.length} player${fresh.length === 1 ? '' : 's'}`, fills.length > 0 && `${fills.length} email${fills.length === 1 ? '' : 's'}`].filter(Boolean).join(' and ')}
                 </PrimaryButton>
                 <GhostButton type="button" onClick={() => setPaste(p => ({ ...p, parsed: null }))}>Edit</GhostButton>
               </div>
@@ -433,42 +454,45 @@ export function FacilityRosterPage() {
       )}
 
       <Card className="overflow-x-auto">
-        <table className="w-full text-sm min-w-[720px]">
+        <table className={`w-full text-sm ${emails ? 'min-w-[940px]' : 'min-w-[720px]'}`}>
           <thead>
             <tr className="text-left text-xs uppercase tracking-wider" style={faint}>
-              <th className="px-4 py-3 w-16">#</th><th className="px-4 py-3">Player</th><th className="px-4 py-3">Positions</th>
+              <th className="px-4 py-3 w-16">#</th><th className="px-4 py-3">Player</th>
+              {emails && <th className="px-4 py-3 w-56"><span className="inline-flex items-center gap-1.5">Parent email<InfoTip label="About parent emails">Where we send the link to the player’s profile once their results are ready. Only facility admins and Diamond Metrics can see it.</InfoTip></span></th>}
+              <th className={`px-4 py-3 ${emails ? 'w-28' : ''}`}>Positions</th>
               <th className="px-4 py-3 w-20">B/T</th><th className="px-4 py-3 w-20">Grad</th><th className="px-4 py-3 w-16">Games</th><th className="px-4 py-3 w-32" />
             </tr>
           </thead>
           <tbody>
             {canEdit && (
-              <tr className="border-t" style={line} data-testid="add-player">
-                <PlayerInputs value={draft} onChange={setDraft} />
+              <tr className="border-t" style={line} data-testid="add-player" onKeyDown={onEnter(() => draft.first_name.trim() && draft.last_name.trim() && add())}>
+                <PlayerInputs value={draft} onChange={setDraft} emails={emails} />
                 <td className="px-4 py-2">
                   <PrimaryButton type="button" disabled={!draft.first_name.trim() || !draft.last_name.trim()} style={{ padding: '6px 12px' }}
-                    onClick={() => run(() => api.facilityAddPlayers(slug, teamId, [draft]), r => { added(r); setDraft(BLANK_PLAYER); })}>Add</PrimaryButton>
+                    onClick={add}>Add</PrimaryButton>
                 </td>
               </tr>
             )}
             {roster.map(p => editing?.id === p.id ? (
-              <tr key={p.id} className="border-t" style={line}>
-                <PlayerInputs value={editing} onChange={setEditing} nameLocked={p.verified} />
+              <tr key={p.id} className="border-t" style={line} onKeyDown={onEnter(save)}>
+                <PlayerInputs value={editing} onChange={setEditing} nameLocked={p.verified} emails={emails} focusEmail={!editing.parent_email} />
                 <td className="px-4 py-2 whitespace-nowrap">
-                  <TextButton tone="#38bdf8" onClick={() => run(() => api.facilityUpdatePlayer(slug, p.id, editing), () => setEditing(null))}>Save</TextButton>
+                  <TextButton tone="#38bdf8" onClick={save}>Save</TextButton>
                   <TextButton className="ml-3" onClick={() => setEditing(null)}>Cancel</TextButton>
                 </td>
               </tr>
             ) : (
               <tr key={p.id} className="border-t" style={line} data-testid={`player-${p.id}`}>
                 <td className="px-4 py-2.5 font-mono" style={muted}>{p.jersey || '—'}</td>
-                <td className="px-4 py-2.5"><span className="inline-flex items-center gap-1.5 font-bold text-white">{fullName(p)}{p.verified && <Verified />}</span></td>
+                <td className="px-4 py-2.5"><span className="inline-flex items-center gap-1.5 font-bold text-white">{fullName(p)}{p.verified && <Verified />}{!emails && p.has_parent_email && <Tooltip content="A parent email is on file"><Mail size={13} style={faint} aria-label="Parent email on file" /></Tooltip>}</span></td>
+                {emails && <td className="px-4 py-2.5" style={muted}>{p.parent_email ? <span className="break-all">{p.parent_email}</span> : canEdit ? <TextButton tone="#38bdf8" aria-label={`Add a parent email for ${fullName(p)}`} onClick={() => edit(p)}>Add email</TextButton> : '—'}</td>}
                 <td className="px-4 py-2.5" style={{ color: '#cfe8ff' }}>{p.positions || <span style={faint}>—</span>}</td>
                 <td className="px-4 py-2.5" style={muted}>{p.bats || p.throws ? `${p.bats || '?'}/${p.throws || '?'}` : '—'}</td>
                 <td className="px-4 py-2.5" style={muted}>{p.grad_year || '—'}</td>
                 <td className="px-4 py-2.5" style={muted}>{p.games}</td>
                 <td className="px-4 py-2.5 whitespace-nowrap text-right">
                   {canEdit && <span className="inline-flex items-center gap-2">
-                    <Tooltip content="Edit"><button type="button" aria-label={`Edit ${fullName(p)}`} className="p-1 cursor-pointer flex" style={faint} onClick={() => setEditing({ id: p.id, ...BLANK_PLAYER, ...Object.fromEntries(Object.entries(p).map(([k, v]) => [k, v ?? ''])) })}><Pencil size={14} /></button></Tooltip>
+                    <Tooltip content="Edit"><button type="button" aria-label={`Edit ${fullName(p)}`} className="p-1 cursor-pointer flex" style={faint} onClick={() => edit(p)}><Pencil size={14} /></button></Tooltip>
                     <TextButton onClick={() => window.confirm(`Take ${fullName(p)} off the roster? Games they played in keep them.`) && run(() => api.facilityRemovePlayer(slug, p.id))}>Remove</TextButton>
                   </span>}
                 </td>
@@ -496,18 +520,19 @@ export function FacilityRosterPage() {
   );
 }
 
-function PlayerInputs({ value: v, onChange, nameLocked = false }) {
+function PlayerInputs({ value: v, onChange, nameLocked = false, emails = false, focusEmail = false }) {
   const set = k => e => onChange(x => ({ ...x, [k]: e.target.value }));
   const small = { padding: '6px 8px' };
   return (
     <>
       <td className="px-4 py-2"><TextInput value={v.jersey} onChange={set('jersey')} placeholder="#" maxLength={3} style={small} aria-label="Jersey" /></td>
       <td className="px-4 py-2">
-        <div className="flex gap-2">
+        <div className="flex flex-col sm:flex-row gap-2 min-w-[7.5rem] sm:min-w-[13rem]">
           <TextInput value={v.first_name} onChange={set('first_name')} placeholder="First" disabled={nameLocked} style={small} aria-label="First name" />
           <TextInput value={v.last_name} onChange={set('last_name')} placeholder="Last" disabled={nameLocked} style={small} aria-label="Last name" />
         </div>
       </td>
+      {emails && <td className="px-4 py-2"><TextInput type="email" value={v.parent_email || ''} onChange={set('parent_email')} placeholder="parent@example.com" maxLength={200} autoComplete="off" autoFocus={focusEmail} style={small} aria-label="Parent email" /></td>}
       <td className="px-4 py-2"><TextInput value={v.positions} onChange={set('positions')} placeholder="SS, P" style={small} aria-label="Positions" /></td>
       <td className="px-4 py-2">
         <div className="flex gap-1">
@@ -668,7 +693,7 @@ export function FacilityPeoplePage() {
         <Card className="p-5 mb-6">
           <form className="flex flex-wrap gap-3 items-end" onSubmit={e => { e.preventDefault(); run(() => api.facilityAddUser(slug, { email, role }), r => { setFresh({ email, token: r.token, reset: false }); setEmail(''); }); }}>
             <div className="flex-1 min-w-[14rem]"><Field label="Email"><TextInput type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="coach@example.com" /></Field></div>
-            <div className="w-40"><Field label="Role" hint="Admins can also manage teams and people. Everyone can edit games and rosters."><Select value={role} onChange={e => setRole(e.target.value)}><option value="member">Member</option><option value="admin">Facility admin</option></Select></Field></div>
+            <div className="w-40"><Field label="Role" hint="Admins can also manage teams, parent emails and people. Everyone can edit games and rosters."><Select value={role} onChange={e => setRole(e.target.value)}><option value="member">Member</option><option value="admin">Facility admin</option></Select></Field></div>
             <PrimaryButton type="submit">Add person</PrimaryButton>
           </form>
         </Card>

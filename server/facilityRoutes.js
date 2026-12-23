@@ -90,7 +90,9 @@ export function mountFacilityRoutes(app, { db, principals }) {
   app.get('/api/facility/:slug/teams/:teamId', portal, respond((req, res) => {
     const team = teamsView(db, req.facility.id).find(t => String(t.id) === String(req.params.teamId));
     if (!team) fail('Team not found', 404);
-    res.json({ team, roster: rosterView(db, req.facility.id, team.id), removed: rosterView(db, req.facility.id, team.id, { includeRemoved: true }).filter(r => r.status === 'removed') });
+    const all = rosterView(db, req.facility.id, team.id, { includeRemoved: true, emails: req.viewer.can_see_emails });
+    res.set('Cache-Control', 'no-store');
+    res.json({ team, roster: all.filter(r => r.status === 'active'), removed: all.filter(r => r.status === 'removed') });
   }));
 
   app.post('/api/facility/:slug/roster/parse', portal, respond((req, res) => {
@@ -101,13 +103,13 @@ export function mountFacilityRoutes(app, { db, principals }) {
     editor(req);
     const list = Array.isArray(req.body?.players) ? req.body.players : [req.body || {}];
     const r = addRosterPlayers(db, req.facility, Number(req.params.teamId), list, req.viewer);
-    res.status(201).json({ ...r, roster: rosterView(db, req.facility.id, Number(req.params.teamId)) });
+    res.status(201).json({ ...r, roster: rosterView(db, req.facility.id, Number(req.params.teamId), { emails: req.viewer.can_see_emails }) });
   }));
 
   app.put('/api/facility/:slug/roster/:id', portal, limited, respond((req, res) => {
     editor(req);
     const r = updateRosterPlayer(db, req.facility, req.params.id, req.body || {}, req.viewer);
-    res.json({ roster: rosterView(db, req.facility.id, r.team_id) });
+    res.json({ roster: rosterView(db, req.facility.id, r.team_id, { emails: req.viewer.can_see_emails }) });
   }));
 
   app.delete('/api/facility/:slug/roster/:id', portal, respond((req, res) => {

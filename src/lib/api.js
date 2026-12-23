@@ -223,8 +223,6 @@ export const api = {
   customerSignup: (fields) => request('/api/customer/signup', { method: 'POST', body: fields, auth: false }),
   customerVerify: (token) => request('/api/customer/verify', { method: 'POST', body: { token }, auth: false }),
   customerResendVerification: () => request('/api/customer/resend-verification', { method: 'POST' }),
-  customerForgotPassword: (email) => request('/api/customer/forgot-password', { method: 'POST', body: { email }, auth: false }),
-  customerResetPassword: (token, password) => request('/api/customer/reset-password', { method: 'POST', body: { token, password }, auth: false }),
   customerMe: () => request('/api/customer/me'),
   customerUpdateMe: (fields) => request('/api/customer/me', { method: 'PUT', body: fields }),
   intakeSubmissions: () => request('/api/intake/submissions'),
@@ -298,6 +296,8 @@ export const api = {
   commandFacilityAddPlayers: (id, teamId, players) => request(`/api/command/facilities/${id}/teams/${teamId}/roster`, { method: 'POST', body: { players } }),
   commandFacilityUpdatePlayer: (rosterId, body) => request(`/api/command/facility-roster/${rosterId}`, { method: 'PUT', body }),
   commandFacilityIdentity: (rosterId, body) => request(`/api/command/facility-roster/${rosterId}/identity`, { method: 'POST', body }),
+  commandFacilityClaimLinks: (id) => request(`/api/command/facilities/${id}/claim-links`),
+  commandFacilitySendClaimLinks: (id, body) => request(`/api/command/facilities/${id}/claim-links`, { method: 'POST', body }),
   commandFacilityEventTournament: (eventId, tournamentId) => request(`/api/command/facility-events/${eventId}`, { method: 'PUT', body: { tournament_id: tournamentId || null } }),
   commandFacilityLinkHistory: (id, body) => request(`/api/command/facilities/${id}/history`, { method: 'POST', body }),
   commandFacilityUnlinkHistory: (id, kind, linkId) => request(`/api/command/facilities/${id}/history/${kind}/${linkId}`, { method: 'DELETE' }),
@@ -369,11 +369,16 @@ export const api = {
   publicProfile: (slug) => request(`/api/public/players/${slug}`, { auth: false }),
   proDayCard: (slug) => request(`/api/public/players/${slug}/card`, { auth: false }),
 
+  // password reset: player-profile logins and self-serve accounts
+  forgotPassword: (email) => request('/api/auth/forgot-password', { method: 'POST', body: { email }, auth: false }),
+  resetPassword: (token, password) => request('/api/auth/reset-password', { method: 'POST', body: { token, password }, auth: false }),
+
   // invites (admin) + claim (public) + player portal
   getInvite: (playerId) => request(`/api/players/${playerId}/invite`),
   createInvite: (playerId) => request(`/api/players/${playerId}/invite`, { method: 'POST' }),
   inviteInfo: (token) => request(`/api/invites/${token}`, { auth: false }),
-  claimInvite: (token, email, password) => request(`/api/invites/${token}/claim`, { method: 'POST', body: { email, password }, auth: false }),
+  claimInvite: (token, body) => request(`/api/invites/${token}/claim`, { method: 'POST', body, auth: false }),
+  portalPlayer: (playerId) => request('/api/portal/player', { method: 'POST', body: { player_id: playerId } }),
   portalProfile: () => request('/api/portal/profile'),
   portalCard: () => request('/api/portal/card'),
   updatePortalProfile: (fields) => request('/api/portal/profile', { method: 'PUT', body: fields }),

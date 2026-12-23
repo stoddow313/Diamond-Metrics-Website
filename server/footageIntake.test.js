@@ -84,13 +84,13 @@ test('email verification links are single-use, expire, and only a hash is stored
 
 test('password reset never reveals whether an account exists, and ends every session', async () => {
   const c = await h.customer();
-  assert.equal((await call('POST', '/api/customer/forgot-password', { body: { email: 'nobody@example.com' } })).status, 200);
-  assert.equal((await call('POST', '/api/customer/forgot-password', { body: { email: c.email } })).status, 200);
+  assert.equal((await call('POST', '/api/auth/forgot-password', { body: { email: 'nobody@example.com' } })).status, 200);
+  assert.equal((await call('POST', '/api/auth/forgot-password', { body: { email: c.email } })).status, 200);
   const token = issueToken(db, c.id, 'reset_password', 1);
-  assert.equal((await call('POST', '/api/customer/reset-password', { body: { token, password: 'a-brand-new-password' } })).status, 200);
+  assert.equal((await call('POST', '/api/auth/reset-password', { body: { token, password: 'a-brand-new-password' } })).status, 200);
   assert.equal((await call('GET', '/api/customer/me', { token: c.token })).status, 401, 'old session signed out');
   assert.equal((await call('POST', '/api/auth/login', { body: { email: c.email, password: 'a-brand-new-password' } })).status, 200);
-  assert.equal((await call('POST', '/api/customer/reset-password', { body: { token, password: 'another-new-password' } })).status, 400, 'single use');
+  assert.equal((await call('POST', '/api/auth/reset-password', { body: { token, password: 'another-new-password' } })).status, 400, 'single use');
 });
 
 test('a coach portal login submits under the same contact, linked by email', async () => {

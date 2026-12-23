@@ -1777,6 +1777,38 @@ addColumnIfMissing('staff_invites', 'reset', 'reset INTEGER NOT NULL DEFAULT 0')
   for (const cp of CAPTURE_PROFILE_SEED) insProfile.run(cp.key, cp.label, JSON.stringify(cp.expected_metrics), cp.notes);
 }
 
+// ── Player logins that cover a family, and emailed claim links ───────────
+// player_users.player_id is the athlete a login opens on; this table is every
+// athlete it covers. One login per athlete, any number of athletes per login.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS player_user_players (
+    player_id      INTEGER PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
+    player_user_id INTEGER NOT NULL REFERENCES player_users(id) ON DELETE CASCADE,
+    created_at     TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_player_user_players_login ON player_user_players(player_user_id);
+
+  -- Password resets for those logins. Only the hash is stored.
+  CREATE TABLE IF NOT EXISTS player_login_tokens (
+    token_hash     TEXT PRIMARY KEY,
+    player_user_id INTEGER NOT NULL REFERENCES player_users(id) ON DELETE CASCADE,
+    created_at     TEXT NOT NULL DEFAULT (datetime('now')),
+    expires_at     TEXT NOT NULL,
+    used_at        TEXT
+  );
+`);
+db.exec('INSERT OR IGNORE INTO player_user_players (player_id, player_user_id, created_at) SELECT player_id, id, created_at FROM player_users');
+// The athlete this session is looking at; NULL = the one the login opens on.
+addColumnIfMissing('player_sessions', 'player_id', 'player_id INTEGER REFERENCES players(id) ON DELETE SET NULL');
+// Where the current claim link was emailed. '' = made by hand to copy.
+addColumnIfMissing('invites', 'email', "email TEXT NOT NULL DEFAULT ''");
+addColumnIfMissing('invites', 'email_status', "email_status TEXT NOT NULL DEFAULT ''"); // '' | sent | failed
+addColumnIfMissing('invites', 'email_error', "email_error TEXT NOT NULL DEFAULT ''");
+addColumnIfMissing('invites', 'emailed_at', 'emailed_at TEXT');
+addColumnIfMissing('invites', 'emailed_by', 'emailed_by INTEGER REFERENCES admins(id)');
+// A parent's address for the claim link. Facility admins and our staff only.
+addColumnIfMissing('facility_roster', 'parent_email', "parent_email TEXT NOT NULL DEFAULT ''");
+
 // ── Seed default admin ───────────────────────────────────────────────────
 const ADMIN_EMAIL = process.env.DM_ADMIN_EMAIL || 'admin@diamondmetrics.ai';
 const ADMIN_PASSWORD = process.env.DM_ADMIN_PASSWORD || 'diamond-admin-2026';

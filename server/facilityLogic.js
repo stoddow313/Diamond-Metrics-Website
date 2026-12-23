@@ -66,6 +66,8 @@ export function readRosterPlayer(raw = {}) {
   if (!first || !last) fail('Each player needs a first and last name.');
   const thisYear = new Date().getUTCFullYear();
   const positions = String(raw.positions ?? '').toUpperCase().split(/[\s,/]+/).map(rosterPosition).filter(p => ROSTER_POSITIONS.includes(p));
+  const email = normalizeEmail(raw.parent_email);
+  if (email && (!isValidEmail(email) || email.length > 200)) fail(`Check the parent email for ${first} ${last}.`);
   return {
     first_name: first,
     last_name: last,
@@ -74,19 +76,26 @@ export function readRosterPlayer(raw = {}) {
     bats: HANDS.includes(String(raw.bats || '').toUpperCase()) ? String(raw.bats).toUpperCase() : '',
     throws: ['R', 'L'].includes(String(raw.throws || '').toUpperCase()) ? String(raw.throws).toUpperCase() : '',
     grad_year: intOrNull(raw.grad_year, thisYear - 6, thisYear + 14),
+    parent_email: email,
   };
 }
 
 // A pasted list, one player a line: "12 Sam Smith SS", "Sam Smith, 12",
-// "#4 Lee, Jordan". Lines it cannot read come back so the page can show them.
+// "#4 Lee, Jordan", any of them with a parent's email. Lines it cannot read
+// come back so the page can show them, as do players whose line had a second
+// address (a player has one).
 export function parseRosterPaste(text) {
   const players = [];
   const skipped = [];
+  const extra_emails = [];
   for (const line of String(text || '').split(/\r?\n/).slice(0, 80)) {
     const raw = line.trim();
     if (!raw) continue;
     const positions = [];
-    let rest = raw.replace(/\t+/g, ' ').split(/\s+/).filter(tok => {
+    const emails = [];
+    let named = raw.replace(/[^\s,;:<>()[\]"']+@[^\s,;:<>()[\]"']+/g, e => { emails.push(normalizeEmail(e)); return ' '; });
+    if (emails.length) named = named.replace(/mailto:|[;<>()[\]"]/gi, ' ');   // what wrapped the address
+    let rest = named.replace(/\t+/g, ' ').split(/\s+/).filter(tok => {
       const parts = tok.replace(/[,()]/g, '').toUpperCase().split('/').filter(Boolean);
       if (!parts.length || !parts.every(t => ROSTER_POSITIONS.includes(rosterPosition(t)))) return true;
       positions.push(...parts.map(rosterPosition));
@@ -102,9 +111,53 @@ export function parseRosterPaste(text) {
     if (rest.includes(',')) { [last, first] = rest.split(',').map(s => s.trim()); }
     else { const parts = rest.split(/\s+/); first = parts[0] || ''; last = parts.slice(1).join(' '); }
     if (!first || !last || /\d/.test(first + last)) { skipped.push(raw); continue; }
-    players.push({ first_name: first, last_name: last, jersey, positions: positions.join(', ') });
+    players.push({ first_name: first, last_name: last, jersey, positions: positions.join(', '), parent_email: emails[0] || '' });
+    if (new Set(emails).size > 1) extra_emails.push(`${first} ${last}`);
   }
-  return { players, skipped };
+  return { players, skipped, extra_emails };
+}
+
+// ── Claim links ──────────────────────────────────────────────────────────
+// Where one player stands on getting their profile to a parent. `emails` are
+// the different addresses their roster rows carry; `invite` is their current
+// link. Only SENDABLE states are emailed, "sent" again only when asked to.
+export const CLAIM_STATES = {
+  ready: 'Ready', failed: 'Didn’t send', expired: 'Link expired', sent: 'Sent', claimed: 'Claimed',
+  waiting: 'No results yet', no_email: 'No email', conflict: 'Two emails', unmatched: 'Not matched',
+};
+export const SENDABLE = ['ready', 'failed', 'expired'];
+
+export function claimState({ player_id, claimed, emails, results, invite }) {
+  if (claimed) return 'claimed';
+  if (!player_id) return 'unmatched';
+  if (emails.length > 1) return 'conflict';
+  if (!emails.length) return 'no_email';
+  if (!results) return 'waiting';
+  if (invite?.email !== emails[0] || !invite.email_status) return 'ready';
+  if (invite.email_status === 'failed') return 'failed';
+  return invite.expired ? 'expired' : 'sent';
+}
+
+// One email per parent, whatever the number of their players. First names
+// only: a mistyped address should give away as little as possible.
+export function claimEmail({ facility, players }) {
+  const clean = v => String(v || '').replace(/\s+/g, ' ').trim();
+  const club = clean(facility);
+  const names = players.map(p => clean(p.first_name));
+  const list = names.length < 2 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+  const one = players.length === 1;
+  return {
+    subject: one ? `${list}’s Diamond Metrics profile is ready` : `Diamond Metrics profiles for ${list} are ready`,
+    text: [
+      'Hi,',
+      `Diamond Metrics has finished analyzing ${list}’s game video, and the results are ready to see.`,
+      one ? `Claim ${list}’s profile and choose a password:\n${players[0].url}`
+        : `Claim each profile. Use the same email and password for all of them and they’ll share one login:\n\n${players.map((p, i) => `${names[i]}: ${p.url}`).join('\n')}`,
+      `${one ? 'This link is' : 'These links are'} only for a parent or guardian, and work${one ? 's' : ''} for 30 days. Please don’t forward ${one ? 'it' : 'them'}.`,
+      `${club} gave us this address so we could send this. If you’re not ${one ? `${list}’s` : 'their'} parent or guardian, please ignore this email, or reply and we’ll remove your address.`,
+      'Diamond Metrics',
+    ].join('\n\n'),
+  };
 }
 
 // ── Events ───────────────────────────────────────────────────────────────

@@ -10,6 +10,7 @@ export async function startIntakeApp() {
   const { db, hashPassword } = await import('./db.js');
   const { makePrincipals } = await import('./principals.js');
   const { mountAuthRoutes } = await import('./authRoutes.js');
+  const { mountPlayerAccessRoutes } = await import('./playerAccess.js');
   const { mountCommandRoutes } = await import('./commandRoutes.js');
   const { mountCommandMediaRoutes } = await import('./commandMediaRoutes.js');
   const { mountCommandOpsRoutes } = await import('./commandOpsRoutes.js');
@@ -38,6 +39,7 @@ export async function startIntakeApp() {
   const principals = makePrincipals(db);
   const { requireInternal, requireInternalRole } = principals;
   mountAuthRoutes(app, { db, principals });
+  mountPlayerAccessRoutes(app, { db, principals });
   const { createJob } = mountCommandRoutes(app, { db, requireInternal });
   mountCommandMediaRoutes(app, { db, requireInternal });
   mountCommandOpsRoutes(app, { db, requireInternal, createJob });
