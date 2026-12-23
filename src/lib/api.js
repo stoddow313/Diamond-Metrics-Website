@@ -248,6 +248,8 @@ export const api = {
   // Facility upload workspaces (server/facilityRoutes.js): /facility/{slug}
   facility: (slug) => request(`/api/facility/${encodeURIComponent(slug)}`),
   facilityTeam: (slug, teamId) => request(`/api/facility/${encodeURIComponent(slug)}/teams/${teamId}`),
+  facilityCreateTeam: (slug, body) => request(`/api/facility/${encodeURIComponent(slug)}/teams`, { method: 'POST', body }),
+  facilityUpdateTeam: (slug, teamId, body) => request(`/api/facility/${encodeURIComponent(slug)}/teams/${teamId}`, { method: 'PUT', body }),
   facilityParseRoster: (slug, text) => request(`/api/facility/${encodeURIComponent(slug)}/roster/parse`, { method: 'POST', body: { text } }),
   facilityAddPlayers: (slug, teamId, players) => request(`/api/facility/${encodeURIComponent(slug)}/teams/${teamId}/roster`, { method: 'POST', body: { players } }),
   facilityUpdatePlayer: (slug, id, fields) => request(`/api/facility/${encodeURIComponent(slug)}/roster/${id}`, { method: 'PUT', body: fields }),

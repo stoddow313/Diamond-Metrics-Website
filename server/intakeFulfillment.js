@@ -20,7 +20,7 @@ import { getObjectRange, localPathFor, storageMode } from './storage.js';
 import { newSlug } from './db.js';
 import { slugify } from './rosterLogic.js';
 import fs from 'node:fs';
-import { facilityGameRecord, rosterIdentityFromAthlete } from './facilityShared.js';
+import { facilityGameRecord, rosterIdentityFromAthlete, TEAM_NAME, TEAM_AGE } from './facilityShared.js';
 
 const fail = (message, status = 400, extra = {}) => { throw Object.assign(new Error(message), { status, ...extra }); };
 const str = (v, max = 200) => String(v ?? '').trim().slice(0, max);
@@ -138,7 +138,7 @@ export function staffQueue(db, { stage = '', owner = '', q = '', includeTest = t
   const facilities = db.prepare("SELECT id, name, slug FROM facilities WHERE status != 'archived' ORDER BY name").all();
   const scopeLists = facility ? {
     events: db.prepare('SELECT id, name, start_date FROM facility_events WHERE facility_id = ? ORDER BY start_date DESC, id DESC').all(Number(facility)),
-    teams: db.prepare('SELECT t.id, t.name, t.age_group FROM facility_teams ft JOIN teams t ON t.id = ft.team_id WHERE ft.facility_id = ? ORDER BY t.name').all(Number(facility)),
+    teams: db.prepare(`SELECT t.id, ${TEAM_NAME} AS name, ${TEAM_AGE} AS age_group FROM facility_teams ft JOIN teams t ON t.id = ft.team_id WHERE ft.facility_id = ? ORDER BY 2`).all(Number(facility)),
   } : { events: [], teams: [] };
   return { rows: filtered, counts, stages: [...QUEUE_STAGES, { key: 'draft', label: 'Drafts (not submitted)' }], facilities, ...scopeLists };
 }

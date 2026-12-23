@@ -1,17 +1,30 @@
 // Facility reads and the roster ↔ intake identity link, shared by the portal
 // (facilityService.js) and Will's intake record (intakeFulfillment.js). Kept
 // free of intake-service imports so both sides can use it without a cycle.
-import { SIDES, sideName, playerKey } from './facilityLogic.js';
+import { SIDES, sideTeam, playerKey } from './facilityLogic.js';
 
-export function teamNames(db, ids) {
+// Teams as this facility calls them: its own wording where it has one, else
+// the team record's. SQL over `teams t` left-joined to its `facility_teams ft`.
+export const TEAM_NAME = 'COALESCE(ft.name, t.name)';
+export const TEAM_AGE = "COALESCE(ft.age_group, t.age_group, '')";
+
+export function facilityTeamsById(db, facilityId, ids) {
   const list = [...new Set(ids.filter(Boolean).map(Number))];
   if (!list.length) return new Map();
-  return new Map(db.prepare(`SELECT id, name FROM teams WHERE id IN (${list.map(() => '?').join(',')})`).all(...list).map(t => [t.id, t.name]));
+  return new Map(db.prepare(
+    `SELECT t.id, ${TEAM_NAME} AS name, ${TEAM_AGE} AS age_group FROM teams t LEFT JOIN facility_teams ft ON ft.team_id = t.id AND ft.facility_id = ?
+      WHERE t.id IN (${list.map(() => '?').join(',')})`
+  ).all(facilityId, ...list).map(t => [t.id, t]));
+}
+
+export function gameSideTeams(db, game) {
+  const teams = facilityTeamsById(db, game.facility_id, [game.home_team_id, game.away_team_id]);
+  return Object.fromEntries(SIDES.map(s => [s, sideTeam(game, s, teams)]));
 }
 
 export function gameSideNames(db, game) {
-  const names = teamNames(db, [game.home_team_id, game.away_team_id]);
-  return Object.fromEntries(SIDES.map(s => [s, sideName(game, s, names)]));
+  const sides = gameSideTeams(db, game);
+  return Object.fromEntries(SIDES.map(s => [s, sides[s].name]));
 }
 
 // A side's lineup as stored: who played (batting order first), and pitchers.

@@ -102,7 +102,7 @@ export function mountFacilityCommandRoutes(app, { db, requireInternal, requireIn
   app.post('/api/command/facilities/:id/teams', canManage, respond((req, res) => {
     const f = facility(req);
     const b = req.body || {};
-    const r = b.team_id ? linkTeam(db, f, b.team_id, req.internal) : createFacilityTeam(db, f, b.new_team || {}, req.internal);
+    const r = b.team_id ? linkTeam(db, f, b.team_id, req.internal) : { team_id: createFacilityTeam(db, f, b.new_team || {}, req.internal).id, copied: 0 };
     res.status(201).json({ ...r, ...overview(req, f) });
   }));
 

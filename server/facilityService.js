@@ -4,8 +4,8 @@
 // and identity review are the intake's own functions, called here with the
 // facility user's contact account. Rules live in facilityLogic.js.
 import {
-  FACILITY_ROLES, BILLING, FACILITY_STATUSES, SIDES, POSITIONS, checkSlug, slugFrom, readFacilityUser, readRosterPlayer,
-  readEvent, readGameDetails, readLineup, gameReadiness, gameWarnings, playerKey,
+  FACILITY_ROLES, BILLING, FACILITY_STATUSES, TEAM_STATUSES, SIDES, POSITIONS, checkSlug, slugFrom, readFacilityUser, readTeam, teamLabel, readRosterPlayer,
+  readEvent, readGameDetails, readLineup, gameReadiness, gameWarnings, playerKey, sideTeam,
 } from './facilityLogic.js';
 import {
   INTAKE_PACKAGES, FILMING_GUIDES, newPublicId, rightsTerms, retentionDays, customerStatus, queueStage, safeJson, isoDate,
@@ -14,7 +14,7 @@ import { addEvent, getAccount, provisionAccount, latestRights } from './intakeSt
 import { customerSubmissionView, submitSubmission, discardDraft } from './intakeService.js';
 import { resolveAthlete } from './intakeFulfillment.js';
 import { loadPlayerIndex, scorePlayerCandidates, isAmbiguous } from './intakeMatching.js';
-import { gameLineups, gameSideNames, teamNames } from './facilityShared.js';
+import { gameLineups, gameSideNames, gameSideTeams, facilityTeamsById, TEAM_NAME, TEAM_AGE } from './facilityShared.js';
 import { upsertStaffInvite } from './staffAccess.js';
 import { slugify } from './rosterLogic.js';
 import { newSlug } from './db.js';
@@ -47,7 +47,7 @@ export function portalViewer(db, principals, token, facility) {
   if (internal) {
     if (!facility) fail('Not found', 404, { code: 'no_access' });
     const manage = ['admin', 'fulfillment'].includes(internal.role);
-    return { kind: 'internal', id: internal.id, name: internal.name, email: internal.email, role: internal.role, can_edit: manage, can_manage_users: manage, can_upload: false };
+    return { kind: 'internal', id: internal.id, name: internal.name, email: internal.email, role: internal.role, can_edit: manage, can_manage_users: manage, can_manage_teams: manage, can_upload: false };
   }
   const staff = principals.staffFromToken(token);
   // No live session of any kind: sign in again (a 401 the page acts on).
@@ -58,9 +58,10 @@ export function portalViewer(db, principals, token, facility) {
   const account = provisionAccount(db, { email: staff.email, first_name: first, last_name: rest.join(' '), role: 'director', staff_user_id: staff.staff_user_id });
   if (account.status !== 'active') fail('This login is closed. Contact Diamond Metrics if you think that is a mistake.', 403);
   const active = facility.status === 'active';
+  const manage = active && member.role === 'admin';
   return {
     kind: 'facility', id: staff.staff_user_id, name: staff.name || staff.email, email: staff.email, role: member.role, member_id: member.id, account,
-    can_edit: active, can_manage_users: active && member.role === 'admin', can_upload: active,
+    can_edit: active, can_manage_users: manage, can_manage_teams: manage, can_upload: active,
   };
 }
 
@@ -141,13 +142,84 @@ export function teamIdSet(db, facilityId) {
   return new Set(db.prepare('SELECT team_id FROM facility_teams WHERE facility_id = ?').all(facilityId).map(r => r.team_id));
 }
 
+// The teams a new game or event may use. One that already names an archived
+// team keeps it, so finished work can still be saved and submitted.
+function pickableTeams(db, facilityId, already = []) {
+  const active = db.prepare("SELECT team_id FROM facility_teams WHERE facility_id = ? AND status = 'active'").all(facilityId).map(r => r.team_id);
+  return new Set([...active, ...already.filter(Boolean)]);
+}
+
+// `shared`: others use this team's record too (it belongs to another
+// organization, or another facility has it), so what this facility calls it
+// stays in this workspace; record_name is what everyone else sees.
 export function teamsView(db, facilityId) {
   return db.prepare(
-    `SELECT t.id, t.name, t.age_group, t.level, t.slug,
+    `SELECT t.id, ${TEAM_NAME} AS name, ${TEAM_AGE} AS age_group, t.level, t.slug, ft.status, t.name AS record_name,
+            (t.organization_id != f.organization_id OR EXISTS (SELECT 1 FROM facility_teams o WHERE o.team_id = t.id AND o.facility_id != ft.facility_id)) AS shared,
             (SELECT COUNT(*) FROM facility_roster r WHERE r.facility_id = ft.facility_id AND r.team_id = t.id AND r.status = 'active') AS players,
             (SELECT COUNT(*) FROM facility_roster r WHERE r.facility_id = ft.facility_id AND r.team_id = t.id AND r.status = 'active' AND r.player_id IS NOT NULL) AS confirmed
-       FROM facility_teams ft JOIN teams t ON t.id = ft.team_id WHERE ft.facility_id = ?`
-  ).all(facilityId).sort(byAge);
+       FROM facility_teams ft JOIN teams t ON t.id = ft.team_id JOIN facilities f ON f.id = ft.facility_id WHERE ft.facility_id = ?`
+  ).all(facilityId).map(t => ({ ...t, shared: !!t.shared })).sort(byAge);
+}
+
+// Two active teams that read the same can't be told apart when picking one.
+// An archived team's name is free again: next season's 12U replaces this one's.
+function requireDistinctTeam(db, facilityId, team, exceptId = null) {
+  const key = teamLabel(team).toLowerCase();
+  if (teamsView(db, facilityId).some(t => t.status === 'active' && t.id !== exceptId && teamLabel(t).toLowerCase() === key)) {
+    fail(`You already have a team called ${teamLabel(team)}.`, 409);
+  }
+}
+
+// A new team is a permanent team record in the facility's own organization,
+// whoever adds it: a facility admin here or our staff in Command.
+export function createFacilityTeam(db, facility, body, actor) {
+  const { name, age_group } = readTeam(body);
+  requireDistinctTeam(db, facility.id, { name, age_group });
+  const staffId = actor.kind === 'facility' ? null : actor.id;
+  let slug = slugify(name) || 'team';
+  for (let i = 2; db.prepare('SELECT 1 FROM teams WHERE slug = ?').get(slug); i++) slug = `${slugify(name) || 'team'}-${i}`;
+  const id = db.transaction(() => {
+    const teamId = db.prepare('INSERT INTO teams (organization_id, name, slug, age_group, level) VALUES (?, ?, ?, ?, ?)')
+      .run(facility.organization_id, name, slug, age_group, str(body.level, 30)).lastInsertRowid;
+    db.prepare('INSERT INTO facility_teams (facility_id, team_id, added_by) VALUES (?, ?, ?)').run(facility.id, teamId, staffId);
+    db.prepare("INSERT INTO cmd_review_actions (target_table, target_id, actor_id, action, note) VALUES ('teams', ?, ?, 'created', ?)")
+      .run(teamId, staffId, `${name} — created ${staffId ? 'for' : `by ${actor.name} in`} the ${facility.name} workspace`);
+    return teamId;
+  })();
+  activity(db, facility, { kind: 'internal', ...actor }, 'team_created', `${name} added`);
+  return teamsView(db, facility.id).find(t => t.id === id);
+}
+
+// Rename a team, change its age division, archive it or bring it back. Games
+// already submitted keep the names, divisions and lineups they were sent with
+// (freezeSides), and an archived team keeps its roster and games.
+export function updateFacilityTeam(db, facility, teamId, body, actor) {
+  const cur = teamsView(db, facility.id).find(t => t.id === Number(teamId));
+  if (!cur) fail('Team not found', 404);
+  const next = { ...readTeam(body, cur), status: body.status ?? cur.status };
+  if (!TEAM_STATUSES.includes(next.status)) fail('A team is active or archived.');
+  const renamed = next.name !== cur.name;
+  const moved = next.age_group !== cur.age_group;
+  const restatus = next.status !== cur.status;
+  if (!renamed && !moved && !restatus) return cur;
+  if (next.status === 'active') requireDistinctTeam(db, facility.id, next, cur.id);
+  db.transaction(() => {
+    if ((renamed || moved) && cur.shared) {
+      db.prepare('UPDATE facility_teams SET name = ?, age_group = ? WHERE facility_id = ? AND team_id = ?').run(next.name, next.age_group, facility.id, cur.id);
+    } else if (renamed || moved) {
+      db.prepare("UPDATE teams SET name = ?, age_group = ?, updated_at = datetime('now') WHERE id = ?").run(next.name, next.age_group, cur.id);
+      db.prepare('UPDATE facility_teams SET name = NULL, age_group = NULL WHERE facility_id = ? AND team_id = ?').run(facility.id, cur.id);
+      const label = t => [t.name, t.age_group].filter(Boolean).join(' · ');
+      db.prepare("INSERT INTO cmd_review_actions (target_table, target_id, actor_id, action, note, prev_state, new_state) VALUES ('teams', ?, ?, 'updated', ?, ?, ?)")
+        .run(cur.id, actor.kind === 'facility' ? null : actor.id, `Changed by ${actor.name} in the ${facility.name} workspace`, label(cur), label(next));
+    }
+    if (restatus) db.prepare('UPDATE facility_teams SET status = ? WHERE facility_id = ? AND team_id = ?').run(next.status, facility.id, cur.id);
+  })();
+  if (renamed) activity(db, facility, actor, 'team_renamed', `${cur.name} renamed to ${next.name}`);
+  if (moved) activity(db, facility, actor, 'team_division', next.age_group ? `${next.name} set to ${next.age_group}` : `${next.name}’s age division cleared`);
+  if (restatus) activity(db, facility, actor, next.status === 'archived' ? 'team_archived' : 'team_restored', `${next.name} ${next.status === 'archived' ? 'archived' : 'restored'}`);
+  return teamsView(db, facility.id).find(t => t.id === cur.id);
 }
 
 export function rosterView(db, facilityId, teamId, { includeRemoved = false } = {}) {
@@ -191,7 +263,7 @@ export function addRosterPlayers(db, facility, teamId, list, actor) {
       added++;
     }
   })();
-  if (added) activity(db, facility, actor, 'roster_added', `${added} player${added === 1 ? '' : 's'} added to ${db.prepare('SELECT name FROM teams WHERE id = ?').get(teamId).name}`);
+  if (added) activity(db, facility, actor, 'roster_added', `${added} player${added === 1 ? '' : 's'} added to ${facilityTeamsById(db, facility.id, [teamId]).get(Number(teamId)).name}`);
   return { added, duplicates };
 }
 
@@ -230,8 +302,9 @@ export function eventsView(db, facilityId) {
       WHERE e.facility_id = ? ORDER BY e.status = 'archived', COALESCE(e.start_date, e.created_at) DESC, e.id DESC`
   ).all(facilityId);
   const teams = db.prepare(
-    `SELECT et.event_id, et.team_id, et.division, t.name, t.age_group FROM facility_event_teams et JOIN teams t ON t.id = et.team_id
-      WHERE et.event_id IN (SELECT id FROM facility_events WHERE facility_id = ?)`
+    `SELECT et.event_id, et.team_id, et.division, ${TEAM_NAME} AS name, ${TEAM_AGE} AS age_group
+       FROM facility_event_teams et JOIN facility_events e ON e.id = et.event_id JOIN teams t ON t.id = et.team_id
+       LEFT JOIN facility_teams ft ON ft.team_id = t.id AND ft.facility_id = e.facility_id WHERE e.facility_id = ?`
   ).all(facilityId);
   return events.map(e => ({
     id: e.id, name: e.name, start_date: e.start_date, end_date: e.end_date, location: e.location, status: e.status, games: e.games,
@@ -254,7 +327,7 @@ function writeEventTeams(db, eventId, teams) {
 }
 
 export function createEvent(db, facility, body, actor) {
-  const e = readEvent(body, { teamIds: teamIdSet(db, facility.id) });
+  const e = readEvent(body, { teamIds: pickableTeams(db, facility.id) });
   const id = db.transaction(() => {
     const newId = db.prepare('INSERT INTO facility_events (facility_id, name, start_date, end_date, location, created_by_kind, created_by_id) VALUES (?, ?, ?, ?, ?, ?, ?)')
       .run(facility.id, e.name, e.start_date, e.end_date, e.location, actor.kind, actor.id ?? null).lastInsertRowid;
@@ -268,7 +341,8 @@ export function createEvent(db, facility, body, actor) {
 export function updateEvent(db, facility, eventId, body, actor) {
   const cur = eventRow(db, facility, eventId);
   const current = eventsView(db, facility.id).find(x => x.id === cur.id);
-  const e = readEvent({ name: cur.name, start_date: cur.start_date, end_date: cur.end_date, location: cur.location, teams: current.teams, ...body }, { teamIds: teamIdSet(db, facility.id) });
+  const e = readEvent({ name: cur.name, start_date: cur.start_date, end_date: cur.end_date, location: cur.location, teams: current.teams, ...body },
+    { teamIds: pickableTeams(db, facility.id, current.teams.map(t => t.team_id)) });
   const status = body.status === 'archived' ? 'archived' : body.status === 'active' ? 'active' : cur.status;
   db.transaction(() => {
     db.prepare("UPDATE facility_events SET name = ?, start_date = ?, end_date = ?, location = ?, status = ?, updated_at = datetime('now') WHERE id = ?")
@@ -301,12 +375,12 @@ export function gameRows(db, facilityId, { event = '', team = '', status = '', i
   const counts = new Map(db.prepare(
     `SELECT gp.game_id, gp.side, COUNT(*) AS n FROM facility_game_players gp JOIN facility_games g ON g.id = gp.game_id WHERE g.facility_id = ? GROUP BY gp.game_id, gp.side`
   ).all(facilityId).map(r => [`${r.game_id}:${r.side}`, r.n]));
-  const names = teamNames(db, rows.flatMap(r => [r.home_team_id, r.away_team_id]));
+  const teams = facilityTeamsById(db, facilityId, rows.flatMap(r => [r.home_team_id, r.away_team_id]));
   const out = rows.map(r => {
     const sub = { status: r.sub_status, job_id: r.job_id, customer_message: r.customer_message, kind: r.kind };
     const job = r.j_id ? { metric_release_status: r.metric_release_status, game_record_status: r.game_record_status } : null;
     const f = files.get(r.submission_id) || [];
-    const side = s => ({ team_id: r[`${s}_team_id`], name: r[`${s}_team_id`] ? names.get(r[`${s}_team_id`]) : r[`${s}_label`], score: r[`${s}_score`], players: counts.get(`${r.id}:${s}`) || 0 });
+    const side = s => ({ team_id: r[`${s}_team_id`], name: sideTeam(r, s, teams).name, score: r[`${s}_score`], players: counts.get(`${r.id}:${s}`) || 0 });
     return {
       id: r.id, public_id: r.public_id, event: r.event_id ? { id: r.event_id, name: r.event_name } : null,
       game_date: r.game_date, start_time: r.start_time, division: r.division, field: r.field, game_number: r.game_number,
@@ -344,7 +418,7 @@ export function gameEditable(sub, viewer, facility) {
 export function createGame(db, facility, viewer, body = {}) {
   requireEdit(viewer, facility);
   requireFacilityUser(viewer);
-  const details = readGameDetails(body, { teamIds: teamIdSet(db, facility.id), eventIds: eventIdSet(db, facility.id) });
+  const details = readGameDetails(body, { teamIds: pickableTeams(db, facility.id), eventIds: eventIdSet(db, facility.id) });
   const account = viewer.account;
   let publicId;
   for (let i = 0; i < 8; i++) {
@@ -376,17 +450,31 @@ export function createGame(db, facility, viewer, body = {}) {
 // job creation read the same facts the facility entered.
 function syncSubmission(db, facility, game) {
   const sub = subOf(db, game);
-  const names = gameSideNames(db, game);
+  const teams = gameSideTeams(db, game);
   const primary = !game.home_team_id && game.away_team_id ? 'away' : 'home';
   const other = primary === 'home' ? 'away' : 'home';
   const event = game.event_id ? db.prepare('SELECT name FROM facility_events WHERE id = ?').get(game.event_id) : null;
   const teamId = game[`${primary}_team_id`] || null;
-  const level = game.division || (teamId ? db.prepare('SELECT age_group FROM teams WHERE id = ?').get(teamId)?.age_group : '') || '';
+  const level = game.division || teams[primary].age_group;
   const ctx = { ...safeJson(sub.footage_context), coverage: game.coverage, gamechanger_url: game.gamechanger_url, no_event: !game.event_id };
   db.prepare(
     `UPDATE intake_submissions SET game_date = ?, event_label = ?, team_label = ?, opponent_label = ?, location = ?, level = ?, footage_context = ?,
             team_id = CASE WHEN job_id IS NULL THEN ? ELSE team_id END, updated_at = datetime('now'), last_activity_at = datetime('now') WHERE id = ?`
-  ).run(game.game_date, event?.name || '', names[primary] || '', names[other] || '', game.location, level, JSON.stringify(ctx), teamId, sub.id);
+  ).run(game.game_date, event?.name || '', teams[primary].name, teams[other].name, game.location, level, JSON.stringify(ctx), teamId, sub.id);
+}
+
+// From submission on, the game keeps its teams' names and age divisions, so
+// renaming or moving a team later never rewrites it. A correction that puts a
+// different team on a side takes that team as it is now.
+function freezeSides(db, game, before = null) {
+  const teams = facilityTeamsById(db, game.facility_id, [game.home_team_id, game.away_team_id]);
+  for (const side of SIDES) {
+    const id = game[`${side}_team_id`];
+    if (id && before?.[`${side}_team_id`] === id && before[`${side}_team_name`]) continue;
+    const t = teams.get(id);
+    db.prepare(`UPDATE facility_games SET ${side}_team_name = ?, ${side}_team_age = ? WHERE id = ?`).run(t?.name || '', t?.age_group || '', game.id);
+  }
+  return db.prepare('SELECT * FROM facility_games WHERE id = ?').get(game.id);
 }
 
 // Every player in the game is an athlete on its intake record. A confirmed
@@ -446,7 +534,8 @@ export function saveGame(db, facility, game, viewer, body = {}) {
   if (body.base_updated_at && body.base_updated_at !== game.updated_at && game.updated_by_name !== viewer.name) {
     fail(`${game.updated_by_name || 'Someone else'} changed this game a moment ago — reload to see their changes.`, 409, { code: 'edit_conflict' });
   }
-  const details = readGameDetails({ ...currentDetails(game), ...(body.details || {}) }, { teamIds: teamIdSet(db, facility.id), eventIds: eventIdSet(db, facility.id) });
+  const details = readGameDetails({ ...currentDetails(game), ...(body.details || {}) },
+    { teamIds: pickableTeams(db, facility.id, [game.home_team_id, game.away_team_id]), eventIds: eventIdSet(db, facility.id) });
   const roster = rosterMap(db, facility.id);
   const rows = body.lineups
     ? SIDES.flatMap(side => readLineup(body.lineups[side] || {}, { side, teamId: details[`${side}_team_id`], roster }))
@@ -460,7 +549,8 @@ export function saveGame(db, facility, game, viewer, body = {}) {
     ).run(details.event_id, details.game_date, details.start_time, details.division, details.field, details.game_number, details.location,
       details.home_team_id, details.home_label, details.away_team_id, details.away_label, details.home_score, details.away_score, details.coverage,
       details.gamechanger_url, details.gamechanger_note, details.notes, viewer.kind, viewer.name, game.id);
-    const fresh = db.prepare('SELECT * FROM facility_games WHERE id = ?').get(game.id);
+    let fresh = db.prepare('SELECT * FROM facility_games WHERE id = ?').get(game.id);
+    if (sub.status !== 'draft') fresh = freezeSides(db, fresh, game);
     // A side whose team changed keeps only players who belong to the new team.
     const keep = rows || db.prepare('SELECT * FROM facility_game_players WHERE game_id = ?').all(game.id)
       .filter(p => !p.roster_id || p.team_id === fresh[`${p.side}_team_id`]);
@@ -508,7 +598,17 @@ export function submitGame(db, facility, game, viewer) {
     db.prepare('UPDATE intake_submissions SET account_id = ? WHERE id = ?').run(viewer.account.id, sub.id);
     sub = subOf(db, game);
   }
-  submitSubmission(db, sub, viewer.account, { missing: sub.status === 'draft' ? readinessFor(db, game, sub) : [] });
+  const missing = sub.status === 'draft' ? readinessFor(db, game, sub) : [];
+  db.transaction(() => {
+    if (sub.status === 'draft' && !missing.length) {
+      // The record goes out under the teams' names as of now, even if one was
+      // renamed since the draft was last saved.
+      const sent = freezeSides(db, game);
+      syncSubmission(db, facility, sent);
+      syncAthletes(db, sent, db.prepare('SELECT * FROM facility_game_players WHERE game_id = ? ORDER BY side DESC, sort, id').all(game.id));
+    }
+    submitSubmission(db, sub, viewer.account, { missing });
+  })();
   activity(db, facility, viewer, 'game_submitted', `Submitted game ${sub.public_id}`, game.id);
 }
 
@@ -524,12 +624,11 @@ export function gameView(db, facility, game, viewer) {
   const view = customerSubmissionView(db, sub, getAccount(db, sub.account_id));
   const names = gameSideNames(db, game);
   const lineups = gameLineups(db, game.id);
-  const teamInfo = teamNames(db, [game.home_team_id, game.away_team_id]);
   const sides = SIDES.map(side => {
     const teamId = game[`${side}_team_id`];
     const l = lineups[side];
     return {
-      side, team_id: teamId, label: game[`${side}_label`], name: names[side], facility_team: !!teamId && teamInfo.has(teamId),
+      side, team_id: teamId, label: game[`${side}_label`], name: names[side], facility_team: !!teamId,
       players: [...l.batting, ...l.bench].map(p => ({
         key: p.key, roster_id: p.roster_id, first_name: p.first_name, last_name: p.last_name, jersey: p.jersey, is_guest: !!p.is_guest,
         batting: !!p.batting_order, position: p.position, verified: !!p.player_id,
@@ -574,7 +673,7 @@ export { subOf as gameSubmission };
 export function historyView(db, facilityId) {
   const jobs = db.prepare(
     `SELECT h.id, h.job_id, h.note, h.created_at, j.game_date, j.opponent_label, j.event_label, j.metric_release_status, j.game_record_status,
-            t.name AS team_name, e.name AS event_name
+            COALESCE(NULLIF(h.team_name, ''), t.name) AS team_name, e.name AS event_name
        FROM facility_history_links h JOIN cmd_jobs j ON j.id = h.job_id LEFT JOIN teams t ON t.id = j.team_id
        LEFT JOIN facility_events e ON e.id = h.event_id
       WHERE h.facility_id = ? ORDER BY j.game_date DESC`
@@ -603,7 +702,7 @@ export function workspaceView(db, facility, viewer) {
       package: INTAKE_PACKAGES[facility.package_key]?.label || 'Rookie',
     },
     viewer: {
-      kind: viewer.kind, name: viewer.name, email: viewer.email, role: viewer.role, can_edit: viewer.can_edit, can_manage_users: viewer.can_manage_users, can_upload: viewer.can_upload,
+      kind: viewer.kind, name: viewer.name, email: viewer.email, role: viewer.role, can_edit: viewer.can_edit, can_manage_users: viewer.can_manage_users, can_manage_teams: viewer.can_manage_teams, can_upload: viewer.can_upload,
       // The staff portal has more for this login than this one workspace.
       staff_portal: viewer.kind === 'facility' && !!db.prepare(
         `SELECT 1 FROM team_users WHERE email = ? UNION SELECT 1 FROM tournament_users WHERE email = ? UNION SELECT 1 FROM event_users WHERE email = ?
@@ -699,19 +798,8 @@ export function linkTeam(db, facility, teamId, actor) {
   return { team_id: team.id, copied };
 }
 
-export function createFacilityTeam(db, facility, body, actor) {
-  const name = str(body.name, 100);
-  if (!name) fail('Name the team.');
-  let slug = slugify(name) || 'team';
-  for (let i = 2; db.prepare('SELECT 1 FROM teams WHERE slug = ?').get(slug); i++) slug = `${slugify(name)}-${i}`;
-  const id = db.prepare('INSERT INTO teams (organization_id, name, slug, age_group, level) VALUES (?, ?, ?, ?, ?)')
-    .run(facility.organization_id, name, slug, str(body.age_group, 30), str(body.level, 30)).lastInsertRowid;
-  db.prepare("INSERT INTO cmd_review_actions (target_table, target_id, actor_id, action, note) VALUES ('teams', ?, ?, 'created', ?)").run(id, actor.id, `${name} — created for the ${facility.name} workspace`);
-  return linkTeam(db, facility, id, actor);
-}
-
 export function unlinkTeam(db, facility, teamId, actor) {
-  const t = db.prepare('SELECT t.name FROM facility_teams ft JOIN teams t ON t.id = ft.team_id WHERE ft.facility_id = ? AND ft.team_id = ?').get(facility.id, Number(teamId));
+  const t = teamsView(db, facility.id).find(x => x.id === Number(teamId));
   if (!t) fail('Team not found', 404);
   db.prepare('DELETE FROM facility_teams WHERE facility_id = ? AND team_id = ?').run(facility.id, Number(teamId));
   activity(db, facility, { kind: 'internal', ...actor }, 'team_unlinked', `${t.name} unlinked (its roster and games are kept)`);
@@ -809,10 +897,11 @@ export function linkHistory(db, facility, body, actor) {
     return;
   }
   const jobId = Number(body.job_id);
-  if (!jobId || !db.prepare('SELECT 1 FROM cmd_jobs WHERE id = ?').get(jobId)) fail('Job not found', 404);
+  const job = jobId ? db.prepare('SELECT t.name AS team_name FROM cmd_jobs j LEFT JOIN teams t ON t.id = j.team_id WHERE j.id = ?').get(jobId) : null;
+  if (!job) fail('Job not found', 404);
   const eventId = body.event_id ? eventRow(db, facility, body.event_id).id : null;
   try {
-    db.prepare('INSERT INTO facility_history_links (facility_id, job_id, event_id, note, linked_by) VALUES (?, ?, ?, ?, ?)').run(facility.id, jobId, eventId, str(body.note, 300), actor.id);
+    db.prepare('INSERT INTO facility_history_links (facility_id, job_id, event_id, note, linked_by, team_name) VALUES (?, ?, ?, ?, ?, ?)').run(facility.id, jobId, eventId, str(body.note, 300), actor.id, job.team_name || '');
   } catch { fail('That job is already linked.', 409); }
   activity(db, facility, who, 'history_linked', `Command job #${jobId} linked`);
 }
@@ -832,7 +921,7 @@ export function unlinkHistory(db, facility, kind, id, actor) {
 export function facilitiesList(db) {
   return db.prepare(
     `SELECT f.*, o.name AS organization_name,
-            (SELECT COUNT(*) FROM facility_teams WHERE facility_id = f.id) AS teams,
+            (SELECT COUNT(*) FROM facility_teams WHERE facility_id = f.id AND status = 'active') AS teams,
             (SELECT COUNT(*) FROM facility_users WHERE facility_id = f.id) AS users,
             (SELECT COUNT(*) FROM facility_events WHERE facility_id = f.id AND status = 'active') AS events,
             (SELECT COUNT(*) FROM facility_games g JOIN intake_submissions s ON s.id = g.submission_id WHERE g.facility_id = f.id AND ${DISCARDED}) AS games,

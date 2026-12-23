@@ -7,6 +7,8 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const TEST_DB = `/tmp/dm-facility-${process.pid}.db`;
 process.env.DM_DB_PATH = TEST_DB;
@@ -18,7 +20,7 @@ delete process.env.RESEND_API_KEY;
 delete process.env.DM_EMAIL_FROM;
 
 const { startIntakeApp } = await import('./intakeTestHarness.js');
-const { parseRosterPaste, readLineup, gameReadiness } = await import('./facilityLogic.js');
+const { parseRosterPaste, readLineup, gameReadiness, readTeam, teamLabel } = await import('./facilityLogic.js');
 
 let h, db, call, admin, fulfillment;
 let gmb, other, oldTeam, legacyPlayer;
@@ -435,11 +437,184 @@ test('staff attach known history by hand; the facility finds it next to its own 
   assert.equal((await call('POST', `/api/command/facilities/${other.id}/history`, { token: fulfillment.token, body: { submission: pid } })).status, 409, 'one facility per record');
 });
 
+// ── A facility runs its own team list ────────────────────────────────────
+const putTeam = (id, body, token = users.gail.token, slug = 'gmb') => call('PUT', `/api/facility/${slug}/teams/${id}`, { token, body });
+const gameOf = async (id, token = users.gail.token) => (await call('GET', `/api/facility/gmb/games/${id}`, { token })).body;
+const lineupOf = v => v.sides.map(s => [s.players.map(p => [p.roster_id, p.first_name, p.last_name, p.jersey, p.position, p.batting]), s.pitchers]);
+
+// A complete game between two teams, sent to Diamond Metrics.
+async function submittedGame({ home, away, division = '' }) {
+  const token = users.gail.token;
+  const c = await call('POST', '/api/facility/gmb/games', { token, body: { event_id: event.id, game_date: '2026-12-29', home_team_id: home, ...(typeof away === 'number' ? { away_team_id: away } : { away_label: away }), division } });
+  assert.equal(c.status, 201, JSON.stringify(c.body));
+  const id = c.body.game.id;
+  const lineups = {};
+  for (const [side, team] of [['home', home], ['away', away]]) {
+    if (typeof team === 'number') lineups[side] = lineupFor((await call('GET', `/api/facility/gmb/teams/${team}`, { token })).body.roster, 9);
+  }
+  const s = await call('PUT', `/api/facility/gmb/games/${id}`, { token, body: { lineups } });
+  assert.equal(s.status, 200, JSON.stringify(s.body));
+  assert.equal((await call('POST', `/api/facility/gmb/games/${id}/rights`, { token, body: TERMS })).status, 201);
+  assert.equal((await upload(token, 'gmb', id)).status, 200);
+  return { id, submit: () => call('POST', `/api/facility/gmb/games/${id}/submit`, { token }) };
+}
+const subRow = gameId => db.prepare('SELECT s.* FROM intake_submissions s JOIN facility_games g ON g.submission_id = s.id WHERE g.id = ?').get(gameId);
+
+test('team names and age divisions read the same however they are typed', () => {
+  assert.deepEqual(readTeam({ name: '  GMB   9U ', age_group: '9 u' }), { name: 'GMB 9U', age_group: '9U' });
+  assert.deepEqual(readTeam({ age_group: 'Varsity' }, { name: 'Huskers', age_group: '18U' }), { name: 'Huskers', age_group: 'Varsity' });
+  assert.throws(() => readTeam({ name: ' ' }), /Name the team/);
+  assert.equal(teamLabel({ name: 'GMB 12U', age_group: '12U' }), 'GMB 12U');
+  assert.equal(teamLabel({ name: 'Huskers', age_group: '12U' }), 'Huskers · 12U');
+});
+
+test('a facility admin adds a team in the facility’s own organization; members and other facilities cannot', async () => {
+  users.mia = await invite(gmb.id, 'mia.member@gmb.test');
+  const body = { name: 'GMB 9U', age_group: '9u' };
+  assert.equal((await call('POST', '/api/facility/gmb/teams', { token: users.mia.token, body })).status, 403);
+  assert.equal((await call('POST', '/api/facility/gmb/teams', { token: users.canyon.token, body })).status, 404);
+  assert.equal((await call('GET', '/api/facility/gmb', { token: users.mia.token })).body.viewer.can_manage_teams, false);
+  assert.equal((await call('POST', '/api/facility/gmb/teams', { token: users.gail.token, body: { name: '  ' } })).status, 400);
+  const r = await call('POST', '/api/facility/gmb/teams', { token: users.gail.token, body });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  assert.deepEqual([r.body.team.name, r.body.team.age_group, r.body.team.status, r.body.team.shared, r.body.team.players], ['GMB 9U', '9U', 'active', false, 0]);
+  const row = db.prepare('SELECT * FROM teams WHERE id = ?').get(r.body.team.id);
+  assert.equal(row.organization_id, gmb.organization_id);
+  const audit = db.prepare("SELECT * FROM cmd_review_actions WHERE target_table = 'teams' AND target_id = ?").get(row.id);
+  assert.equal(audit.actor_id, null, 'a facility login is never recorded as a staff account');
+  assert.match(audit.note, /created by gail in the GMB Baseball workspace/);
+  assert.equal((await call('POST', '/api/facility/gmb/teams', { token: users.gail.token, body: { name: 'gmb 9u' } })).status, 409, 'two active teams never read the same');
+  // It is a normal team at once: a member fills its roster and starts a game.
+  const add = await call('POST', `/api/facility/gmb/teams/${row.id}/roster`, { token: users.mia.token, body: { first_name: 'Nina', last_name: 'Nine', jersey: '9' } });
+  assert.equal(add.status, 201, JSON.stringify(add.body));
+  assert.equal((await call('POST', '/api/facility/gmb/games', { token: users.mia.token, body: { event_id: event.id, home_team_id: row.id } })).status, 201);
+  assert.equal((await putTeam(row.id, { name: 'Mine now' }, users.mia.token)).status, 403);
+  assert.equal((await putTeam(row.id, { name: 'Mine now' }, users.canyon.token)).status, 404);
+  assert.equal((await putTeam(row.id, { name: 'Mine now' }, users.canyon.token, 'canyon-academy')).status, 404, 'not a team of that facility');
+});
+
+test('renaming, moving and archiving a team never rewrite a submitted game', async () => {
+  const twelve = gmbTeams.find(t => t.name === 'GMB 12U');
+  const ten = gmbTeams.find(t => t.name === 'GMB 10U');
+  const sent = await submittedGame({ home: twelve.id, away: ten.id });   // no division typed: it comes from the team
+  assert.equal((await sent.submit()).status, 200);
+  const draft = await submittedGame({ home: twelve.id, away: 'Vice' });   // ready, not sent
+  const before = await gameOf(sent.id);
+  const beforeSub = subRow(sent.id);
+  assert.equal(before.sides[0].players.length, 9);
+  assert.deepEqual([beforeSub.team_label, beforeSub.opponent_label, beforeSub.level], ['GMB 12U', 'GMB 10U', '12U']);
+
+  const r = await putTeam(twelve.id, { name: 'GMB 13U Black', age_group: '13u' });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual([r.body.team.name, r.body.team.age_group, r.body.team.players], ['GMB 13U Black', '13U', 10], 'the roster stays');
+  assert.equal(db.prepare('SELECT name FROM teams WHERE id = ?').get(twelve.id).name, 'GMB 13U Black', 'the facility’s own team is renamed everywhere');
+  assert.equal(db.prepare('SELECT slug FROM teams WHERE id = ?').get(twelve.id).slug, 'gmb-12u', 'its address does not move');
+
+  const check = async why => {
+    const now = await gameOf(sent.id);
+    assert.deepEqual(now.sides.map(s => s.name), ['GMB 12U', 'GMB 10U'], why);
+    assert.deepEqual(lineupOf(now), lineupOf(before), why);
+    const home = (await call('GET', '/api/facility/gmb', { token: users.gail.token })).body;
+    assert.equal(home.games.find(g => g.id === sent.id).home.name, 'GMB 12U', why);
+    const rec = (await call('GET', `/api/command/intake/${beforeSub.id}`, { token: fulfillment.token })).body;
+    assert.deepEqual([rec.facility.sides[0].name, rec.submission.team_label, rec.submission.level], ['GMB 12U', 'GMB 12U', '12U'], why);
+    assert.equal(rec.facility.sides[0].batting.length, 9, why);
+    assert.ok(rec.athletes.filter(a => a.team_id === twelve.id).every(a => a.team_label === 'GMB 12U'), why);
+    const { intakeEmailTarget } = await import('./notifications.js');
+    assert.equal(intakeEmailTarget(db, beforeSub).ref, 'GMB 12U vs GMB 10U (Dec 29)', why);
+    return home;
+  };
+  await check('after the rename');
+  // The draft follows the team, and goes out under the name it has when sent.
+  assert.equal((await gameOf(draft.id)).sides[0].name, 'GMB 13U Black');
+
+  const a = await putTeam(twelve.id, { status: 'archived' });
+  assert.equal(a.body.team.status, 'archived');
+  const home = await check('after archiving');
+  assert.ok(home.teams.some(t => t.id === twelve.id && t.status === 'archived' && t.players > 0), 'its roster is kept');
+  // No new work for an archived team…
+  assert.equal((await call('POST', '/api/facility/gmb/games', { token: users.gail.token, body: { home_team_id: twelve.id } })).status, 400);
+  assert.equal((await call('POST', '/api/facility/gmb/events', { token: users.gail.token, body: { name: 'Spring', teams: [{ team_id: twelve.id }] } })).status, 400);
+  // …but an event that already lists it still saves, and so does a game: a
+  // correction to a submitted one keeps the name it was sent with.
+  const ev = await call('PUT', `/api/facility/gmb/events/${event.id}`, { token: users.gail.token, body: { location: 'Main Fieldhouse', teams: event.teams } });
+  assert.equal(ev.status, 200, JSON.stringify(ev.body));
+  assert.equal(ev.body.event.teams.length, 5);
+  assert.equal((await call('PUT', `/api/facility/gmb/games/${sent.id}`, { token: users.gail.token, body: { details: { home_score: 7 } } })).status, 200);
+  await check('after a later correction');
+  const late = await draft.submit();
+  assert.equal(late.status, 200, JSON.stringify(late.body));
+  const lateSub = subRow(draft.id);
+  assert.deepEqual([lateSub.team_label, lateSub.level], ['GMB 13U Black', '13U']);
+  assert.ok(db.prepare('SELECT team_label FROM intake_athletes WHERE submission_id = ? AND team_id = ?').all(lateSub.id, twelve.id).every(x => x.team_label === 'GMB 13U Black'));
+  // A correction that puts another team on the side takes that team's name.
+  const eight = gmbTeams.find(t => t.name === 'GMB 8U');
+  await call('PUT', `/api/facility/gmb/games/${draft.id}`, { token: users.gail.token, body: { details: { home_team_id: eight.id } } });
+  assert.deepEqual([(await gameOf(draft.id)).sides[0].name, subRow(draft.id).level], ['GMB 8U', '8U']);
+});
+
+test('an archived team’s name can be used again; restoring waits until the names differ', async () => {
+  const old = gmbTeams.find(t => t.name === 'GMB 12U');   // now archived as GMB 13U Black
+  const next = await call('POST', '/api/facility/gmb/teams', { token: users.gail.token, body: { name: 'GMB 13U Black', age_group: '13U' } });
+  assert.equal(next.status, 201, JSON.stringify(next.body));
+  assert.equal((await putTeam(old.id, { status: 'active' })).status, 409);
+  assert.equal((await putTeam(old.id, { name: 'GMB 13U Black 2026' })).status, 200, 'an archived team can still be renamed');
+  const back = await putTeam(old.id, { status: 'active' });
+  assert.equal(back.status, 200, JSON.stringify(back.body));
+  assert.equal((await putTeam(old.id, { status: 'gone' })).status, 400);
+  const log = (await call('GET', `/api/command/facilities/${gmb.id}`, { token: admin.token })).body.activity.map(x => x.message);
+  for (const m of ['GMB 12U renamed to GMB 13U Black', 'GMB 13U Black set to 13U', 'GMB 13U Black archived', 'GMB 13U Black 2026 restored']) assert.ok(log.includes(m), m);
+});
+
+test('a team others use too is renamed in this workspace only', async () => {
+  const mine = await putTeam(oldTeam, { name: 'GMB Navy', age_group: '15U' });
+  assert.equal(mine.status, 200, JSON.stringify(mine.body));
+  assert.deepEqual([mine.body.team.shared, mine.body.team.name, mine.body.team.age_group, mine.body.team.record_name], [true, 'GMB Navy', '15U', 'GMB 14U']);
+  const record = db.prepare('SELECT name, age_group FROM teams WHERE id = ?').get(oldTeam);
+  assert.deepEqual(record, { name: 'GMB 14U', age_group: '14U' });
+  const canyon = (await call('GET', '/api/facility/canyon-academy', { token: users.canyon.token })).body.teams[0];
+  assert.deepEqual([canyon.name, canyon.age_group, canyon.status], ['GMB 14U', '14U', 'active']);
+  // The workspace uses its own name throughout, including Will's queue filter.
+  const g = await call('POST', '/api/facility/gmb/games', { token: users.gail.token, body: { event_id: event.id, home_team_id: oldTeam, away_label: 'Vice' } });
+  assert.equal(g.body.sides[0].name, 'GMB Navy');
+  assert.deepEqual([subRow(g.body.game.id).team_label, subRow(g.body.game.id).level], ['GMB Navy', '15U']);
+  const home = (await call('GET', '/api/facility/gmb', { token: users.gail.token })).body;
+  assert.ok(home.events.find(e => e.id === event.id).teams.some(t => t.name === 'GMB Navy'));
+  assert.ok((await call('GET', `/api/command/intake?facility=${gmb.id}`, { token: fulfillment.token })).body.teams.some(t => t.name === 'GMB Navy'));
+  // Archiving is this facility's decision alone.
+  await putTeam(oldTeam, { status: 'archived' });
+  assert.equal((await call('GET', '/api/facility/canyon-academy', { token: users.canyon.token })).body.teams[0].status, 'active');
+  assert.equal(db.prepare('SELECT active FROM teams WHERE id = ?').get(oldTeam).active, 1);
+  await putTeam(oldTeam, { status: 'active' });
+});
+
+test('an attached earlier game keeps the team name it was attached with', async () => {
+  const link = db.prepare('SELECT h.*, j.team_id FROM facility_history_links h JOIN cmd_jobs j ON j.id = h.job_id WHERE h.facility_id = ?').get(gmb.id);
+  assert.equal(link.team_name, 'GMB 8U');
+  assert.equal((await putTeam(link.team_id, { name: 'GMB Minis' })).status, 200);
+  const home = (await call('GET', '/api/facility/gmb', { token: users.gail.token })).body;
+  assert.equal(home.history.find(x => x.kind === 'job').team, 'GMB 8U');
+  await putTeam(link.team_id, { name: 'GMB 8U' });
+});
+
+// Games submitted before this shipped have no stored names: the first start
+// after the update fills them in, before anyone can rename a team.
+test('games submitted before the update get their team names on the next start', () => {
+  const games = () => db.prepare("SELECT g.id, g.home_team_name, g.home_team_age, s.status FROM facility_games g JOIN intake_submissions s ON s.id = g.submission_id WHERE g.home_team_id IS NOT NULL ORDER BY g.id").all();
+  const first = games().find(g => g.id === firstGame.game.id);
+  db.prepare("UPDATE facility_games SET home_team_name = '', home_team_age = '' WHERE id = ?").run(first.id);
+  execFileSync(process.execPath, ['--input-type=module', '-e', "const { db } = await import('./server/db.js'); db.close();"], { cwd: fileURLToPath(new URL('..', import.meta.url)), env: process.env });
+  const after = games();
+  assert.deepEqual(after.find(g => g.id === first.id), { ...first, home_team_name: 'GMB 8U', home_team_age: '8U' });
+  assert.ok(after.filter(g => g.status === 'draft').every(g => g.home_team_name === ''), 'drafts keep following their team');
+});
+
 test('a paused workspace is read-only; an archived one closes to its users', async () => {
   await call('PUT', `/api/command/facilities/${gmb.id}`, { token: admin.token, body: { status: 'paused' } });
   const view = await call('GET', '/api/facility/gmb', { token: users.gail.token });
   assert.equal(view.status, 200);
   assert.equal(view.body.viewer.can_edit, false);
+  assert.equal((await call('POST', '/api/facility/gmb/teams', { token: users.gail.token, body: { name: 'GMB 18U' } })).status, 409);
   assert.equal((await call('POST', '/api/facility/gmb/games', { token: users.gail.token, body: {} })).status, 409);
   await call('PUT', `/api/command/facilities/${gmb.id}`, { token: admin.token, body: { status: 'archived' } });
   assert.equal((await call('GET', '/api/facility/gmb', { token: users.gail.token })).status, 404);

@@ -22,6 +22,13 @@ export function matchup(g) {
   return `${home || 'TBD'}${score(g.home || {})} vs ${away || 'TBD'}${score(g.away || {})}`;
 }
 
+// "Huskers · 12U", or just "GMB 12U" when the name already says it.
+export const teamLabel = t => (t.age_group && !t.name.toLowerCase().includes(t.age_group.toLowerCase()) ? `${t.name} · ${t.age_group}` : t.name);
+
+// Teams and events. Not `=== 'active'`: the site can be live a little before
+// the API that sends a team's status.
+export const isActive = t => t.status !== 'archived';
+
 export const fullName = p => `${p.first_name || ''} ${p.last_name || ''}`.trim();
 
 // { ws, reload, slug, base } from FacilityShell.

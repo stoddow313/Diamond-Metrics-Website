@@ -3,6 +3,8 @@
 // user takes effect at once; anyone who is not on it gets a 404.
 //
 //   GET    /api/facility/:slug                          the workspace home
+//   POST   /api/facility/:slug/teams                    add a team (facility admins)
+//   PUT    /api/facility/:slug/teams/:teamId            rename, age division, archive or restore (facility admins)
 //   GET    /api/facility/:slug/teams/:teamId            one team's roster
 //   POST   /api/facility/:slug/teams/:teamId/roster     add players (one, many, or a pasted list)
 //   PUT    /api/facility/:slug/roster/:id · DELETE · POST …/restore
@@ -16,7 +18,7 @@ import express from 'express';
 import { bearerToken } from './principals.js';
 import { parseRosterPaste } from './facilityLogic.js';
 import {
-  facilityBySlug, portalViewer, workspaceView, teamsView, rosterView, addRosterPlayers, updateRosterPlayer, removeRosterPlayer, restoreRosterPlayer,
+  facilityBySlug, portalViewer, workspaceView, teamsView, createFacilityTeam, updateFacilityTeam, rosterView, addRosterPlayers, updateRosterPlayer, removeRosterPlayer, restoreRosterPlayer,
   createEvent, updateEvent, gameRows, createGame, loadGame, saveGame, gameView, gameTerms, submitGame, discardGame, facilityFile, gameSubmission,
   addFacilityUser, updateFacilityUser, removeFacilityUser, reissueAccess, usersView, activity, teamIdSet,
 } from './facilityService.js';
@@ -61,12 +63,27 @@ export function mountFacilityRoutes(app, { db, principals }) {
     if (req.facility.status !== 'active') fail('This workspace is paused — nothing can be changed right now.', 409);
     if (!req.viewer.can_edit) fail('Your role can view this workspace but not change it.', 403);
   };
+  const teamManager = req => {
+    editor(req);
+    if (!req.viewer.can_manage_teams) fail('Only a facility admin can add or change teams.', 403);
+  };
   const game = req => loadGame(db, req.facility, req.params.id);
   const file = req => facilityFile(db, req.facility, req.params.fileId);
 
   app.get('/api/facility/:slug', portal, respond((req, res) => {
     res.set('Cache-Control', 'no-store');
     res.json(workspaceView(db, req.facility, req.viewer));
+  }));
+
+  // ── Teams and rosters ──────────────────────────────────────────────────
+  app.post('/api/facility/:slug/teams', portal, limited, respond((req, res) => {
+    teamManager(req);
+    res.status(201).json({ team: createFacilityTeam(db, req.facility, { name: req.body?.name, age_group: req.body?.age_group }, req.viewer) });
+  }));
+
+  app.put('/api/facility/:slug/teams/:teamId', portal, limited, respond((req, res) => {
+    teamManager(req);
+    res.json({ team: updateFacilityTeam(db, req.facility, req.params.teamId, req.body || {}, req.viewer) });
   }));
 
   // ── Rosters ────────────────────────────────────────────────────────────

@@ -15,7 +15,7 @@ import { SaveState } from '../intake/SubmitPages';
 import { Progress, Results } from '../intake/SubmissionPages';
 import UploadPanel from '../intake/UploadPanel';
 import LineupSide from './LineupEditor';
-import { muted, faint, line, when, where, fullName, useWorkspace } from './format';
+import { muted, faint, line, when, where, fullName, teamLabel, isActive, useWorkspace } from './format';
 
 const DETAIL_KEYS = ['event_id', 'game_date', 'start_time', 'division', 'field', 'game_number', 'location', 'home_team_id', 'home_label', 'away_team_id', 'away_label',
   'home_score', 'away_score', 'coverage', 'gamechanger_url', 'gamechanger_note', 'notes'];
@@ -131,7 +131,13 @@ export default function FacilityGamePage() {
   const editable = view.editable;
   const rightsOk = sub.rights?.action === 'grant';
   const teamsById = Object.fromEntries(ws.teams.map(t => [t.id, t]));
-  const sideName = s => (form.details[`${s}_team_id`] ? teamsById[form.details[`${s}_team_id`]]?.name : form.details[`${s}_label`]) || '';
+  const sideName = s => {
+    const id = form.details[`${s}_team_id`];
+    if (!id) return form.details[`${s}_label`] || '';
+    // A submitted game keeps the name it was sent with, even if the team was renamed since.
+    const saved = view.sides.find(x => x.side === s);
+    return (saved?.team_id === id && saved.name) || teamsById[id]?.name || '';
+  };
   const title = sideName('home') || sideName('away') ? `${sideName('home') || 'TBD'} vs ${sideName('away') || 'TBD'}` : 'New game';
   const tabs = [
     { key: 'game', label: 'Game' },
@@ -285,12 +291,17 @@ export default function FacilityGamePage() {
 }
 
 // ── Game details ─────────────────────────────────────────────────────────
-function TeamPicker({ side, form, setDetails, ws, readOnly }) {
+function TeamPicker({ side, form, setDetails, ws, view, readOnly }) {
   const d = form.details;
   const teamId = d[`${side}_team_id`];
   const other = !teamId && (d[`${side}_label`] !== '' || form.details[`_${side}_other`]);
   const value = teamId ? String(teamId) : other ? 'other' : '';
   const label = side === 'home' ? 'Home team' : 'Away team';
+  // Active teams, plus the one this game already names (it may be archived or renamed since).
+  const saved = view.sides.find(x => x.side === side && x.team_id);
+  const options = ws.teams.filter(t => isActive(t) || t.id === saved?.team_id)
+    .map(t => ({ id: t.id, label: t.id === saved?.team_id && t.name !== saved.name ? saved.name : teamLabel(t) }));
+  if (saved && !options.some(o => o.id === saved.team_id)) options.unshift({ id: saved.team_id, label: saved.name });
   return (
     <div className="flex flex-col gap-2">
       <Field label={label}>
@@ -301,7 +312,7 @@ function TeamPicker({ side, form, setDetails, ws, readOnly }) {
           else setDetails({ [`${side}_team_id`]: v ? Number(v) : '', [`${side}_label`]: '', [`_${side}_other`]: false, ...(team && !d.division ? { division: team.age_group || '' } : {}) });
         }}>
           <option value="">Choose…</option>
-          {ws.teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+          {options.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
           <option value="other">Another team…</option>
         </Select>
       </Field>
@@ -330,8 +341,8 @@ function GameDetails({ form, setDetails, ws, view, readOnly }) {
           <Field label="Date"><TextInput type="date" value={d.game_date} onChange={set('game_date')} {...ro} data-testid="game-date" /></Field>
           <Field label="Start time"><TextInput type="time" value={d.start_time} onChange={set('start_time')} {...ro} /></Field>
           <Field label="Division"><TextInput value={d.division} onChange={set('division')} placeholder="12U" maxLength={30} {...ro} /></Field>
-          <TeamPicker side="home" form={form} setDetails={setDetails} ws={ws} readOnly={readOnly} />
-          <TeamPicker side="away" form={form} setDetails={setDetails} ws={ws} readOnly={readOnly} />
+          <TeamPicker side="home" form={form} setDetails={setDetails} ws={ws} view={view} readOnly={readOnly} />
+          <TeamPicker side="away" form={form} setDetails={setDetails} ws={ws} view={view} readOnly={readOnly} />
           <div className="grid grid-cols-2 gap-3">
             <Field label="Field"><TextInput value={d.field} onChange={set('field')} placeholder="Field 2" maxLength={40} {...ro} /></Field>
             <Field label="Game #"><TextInput value={d.game_number} onChange={set('game_number')} maxLength={20} {...ro} /></Field>

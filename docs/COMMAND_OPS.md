@@ -1256,10 +1256,10 @@ fulfillment): name, address (`/facility/gmb`), billing (**agreement**: games
 need no payment; **per game**: games arrive marked "payment unconfirmed" for
 Command to settle; the workspace has no checkout), package, contact. Then:
 - **Teams & identity:** link an existing team (its active roster is copied in,
-  already confirmed) or create one.
+  already confirmed) or create one. Facility admins can also create their own.
 - **People:** add each person's email and copy the invite link to them;
-  **no email is sent**. Facility admins can add and remove people too; members
-  can edit everything else. **New link** makes a password-reset link and signs
+  **no email is sent**. Facility admins can add and remove people and manage
+  the team list too; members can edit everything else. **New link** makes a password-reset link and signs
   them out everywhere. **Remove** ends their access at once; the games they
   entered stay, with their name on them.
 - **Game email:** whoever submits a game gets its intake emails (received,
@@ -1276,6 +1276,23 @@ camera label) and an optional scorecard. The submitter accepts the footage
 terms per game. Each game keeps the lineup it was saved with; later roster edits
 never change it. Edits save as they go; two people editing one game get a
 "someone else changed this" notice instead of overwriting each other.
+
+**Teams, run by the facility (admins, and our admin/fulfillment staff in the
+workspace):** on **Teams**, **New team** makes a permanent team record in the
+facility's own organization and opens its roster; **Edit** changes the name and
+age division; the archive icon hides a finished team from new games and events,
+and **Restore** brings it back. Nothing is deleted.
+- **Submitted games don't change.** At submission a game stores both teams'
+  names and age divisions next to its lineup snapshot; the workspace, the
+  intake record, the queue and emails read those. Drafts follow the team until
+  they are sent. Attached earlier jobs keep the team name they were attached
+  with. Games submitted before this shipped were filled in at the first start.
+- **Archived teams** stay on the games and events that already name them, so a
+  draft can still be finished and sent. Their names can be used again.
+- **Whose name changes:** a team only this facility uses is renamed on its team
+  record, so Command jobs and public pages show the new name too. A team that
+  belongs to another organization, or that another facility also has, is renamed
+  in this workspace only; Teams & identity shows "record: …" beside it.
 
 **What Command does:**
 - Submitted games appear in the **Intake queue** with the facility's chip;
