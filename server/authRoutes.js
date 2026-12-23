@@ -1,8 +1,11 @@
 // The one sign-in endpoint for every principal kind, plus who-am-I and
 // sign-out. Moved out of index.js so it can be tested with the routes that
-// depend on it; behaviour is unchanged apart from the customer branch.
+// depend on it; also the password reset for logins people make themselves.
 import { verifyPassword } from './db.js';
-import { customerUser } from './customerAuth.js';
+import { customerUser, sendCustomerReset, resetCustomerPassword, PASSWORD_MIN } from './customerAuth.js';
+import { sendPlayerReset, resetPlayerPassword } from './playerAccess.js';
+import { normalizeEmail } from './intakeLogic.js';
+import { emailConfigured } from './notifications.js';
 import { makeLimiter, rateLimit, clientIp } from './rateLimit.js';
 
 export function mountAuthRoutes(app, { db, principals }) {
@@ -55,6 +58,33 @@ export function mountAuthRoutes(app, { db, principals }) {
     }
 
     res.status(401).json({ error: 'Invalid email or password' });
+  });
+
+  // One "forgot your password" for the logins people make themselves: a player
+  // profile login (which also opens that person's footage submissions), else
+  // a self-serve account. Never says whether the address has either. Coach
+  // and facility logins are reset by a link from an admin.
+  const resetByIp = makeLimiter({ limit: 30, windowMs: 60 * 60 * 1000 });
+  const resetByEmail = makeLimiter({ limit: 5, windowMs: 60 * 60 * 1000 });
+  app.post('/api/auth/forgot-password',
+    rateLimit([{ limiter: resetByIp, key: clientIp }, { limiter: resetByEmail, key: req => normalizeEmail(req.body?.email) || null }]),
+    async (req, res) => {
+      const email = normalizeEmail(req.body?.email);
+      if (!await sendPlayerReset(db, email)) await sendCustomerReset(db, email);
+      res.json({ ok: true, email_delivery: emailConfigured() });
+    });
+
+  app.post('/api/auth/reset-password', rateLimit([{ limiter: resetByIp, key: clientIp }]), (req, res) => {
+    const token = String(req.body?.token || '');
+    const password = String(req.body?.password || '');
+    if (password.length < PASSWORD_MIN) return res.status(400).json({ error: `Choose a password of at least ${PASSWORD_MIN} characters` });
+    let r = resetPlayerPassword(db, token, password);
+    if (!r) {
+      r = resetCustomerPassword(db, token, password);
+      if (r.error) r = { error: `${r.error} Request a new reset link.` };
+    }
+    if (r.error) return res.status(400).json({ error: r.error });
+    res.json({ ok: true });
   });
 
   app.get('/api/auth/me', (req, res) => {

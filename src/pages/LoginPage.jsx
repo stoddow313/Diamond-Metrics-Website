@@ -83,11 +83,9 @@ export default function LoginPage() {
             >
               Sign In
             </button>
-            {config?.enabled && (
-              <Link to={`/forgot-password${email ? `?email=${encodeURIComponent(email)}` : ''}`} className="text-xs font-bold hover:underline self-start" style={{ color: '#38bdf8' }}>
-                Forgot your password?
-              </Link>
-            )}
+            <Link to={`/forgot-password${email ? `?email=${encodeURIComponent(email)}` : ''}`} className="text-xs font-bold hover:underline self-start" style={{ color: '#38bdf8' }}>
+              Forgot your password?
+            </Link>
           </form>
 
         </div>

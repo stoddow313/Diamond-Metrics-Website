@@ -52,7 +52,7 @@ export function ForgotPasswordPage() {
   async function submit(e) {
     e.preventDefault();
     setError(''); setBusy(true);
-    try { setSent(await api.customerForgotPassword(email)); }
+    try { setSent(await api.forgotPassword(email)); }
     catch (err) { setError(err.message); }
     finally { setBusy(false); }
   }
@@ -78,7 +78,7 @@ export function ForgotPasswordPage() {
             <Field label="Email"><TextInput type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" required /></Field>
             <ErrorNote>{error}</ErrorNote>
             <PrimaryButton type="submit" disabled={busy} className="py-3">{busy ? 'Sending…' : 'Send reset link'}</PrimaryButton>
-            <p className="text-xs" style={{ color: '#64748b' }}>Coach-portal and player-profile logins: ask your Diamond Metrics contact to reset those.</p>
+            <p className="text-xs" style={{ color: '#64748b' }}>Coach and facility logins: ask your facility admin or Diamond Metrics contact to reset those.</p>
           </form>
         )}
       </Card>
@@ -102,7 +102,7 @@ export function ResetPasswordPage() {
     if (password !== confirm) { setError('The two passwords do not match.'); return; }
     setBusy(true);
     try {
-      await api.customerResetPassword(token, password);
+      await api.resetPassword(token, password);
       // The reset signs every session out, this browser's included.
       if (user) await logout();
       setDone(true);

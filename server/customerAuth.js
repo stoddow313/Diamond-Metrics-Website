@@ -1,6 +1,7 @@
 // Self-serve customer accounts (customer footage submission §4): create an
-// account, verify the email, reset a forgotten password, and the guard every
-// intake route uses. Existing coach (staff) and player-portal logins work
+// account, verify the email, reset a forgotten password (the route is in
+// authRoutes.js, shared with player logins), and the guard every intake route
+// uses. Existing coach (staff) and player-portal logins work
 // too: they resolve to the same contact record by email, so one person never
 // ends up with two identities.
 import { createHash, randomBytes } from 'node:crypto';
@@ -10,6 +11,7 @@ import { addEvent, getAccount, provisionAccount, verifiedAthletes, verifiedTeams
 import { sendAccountEmail, publicUrl, emailConfigured } from './notifications.js';
 import { makeLimiter, rateLimit, clientIp } from './rateLimit.js';
 import { bearerToken } from './principals.js';
+import { loginPlayers } from './playerAccess.js';
 
 export const PASSWORD_MIN = 10;
 const VERIFY_TTL_HOURS = 48;
@@ -62,6 +64,29 @@ export async function sendVerification(db, account) {
   return sendAccountEmail(db, { account, kind: 'verify_email', url: publicUrl(`/account/verify?token=${token}`) });
 }
 
+// Email a self-serve account a reset link, if that address has one.
+export async function sendCustomerReset(db, email) {
+  const account = isValidEmail(email) ? db.prepare("SELECT * FROM customer_accounts WHERE email = ? AND status = 'active'").get(email) : null;
+  if (!account?.password_hash) return;
+  // Without a provider sendAccountEmail logs the link in development only —
+  // never in production, where anyone reading the logs could take the
+  // account over.
+  const token = issueToken(db, account.id, 'reset_password', RESET_TTL_HOURS);
+  await sendAccountEmail(db, { account, kind: 'reset_password', url: publicUrl(`/account/reset?token=${token}`) });
+}
+
+export function resetCustomerPassword(db, token, password) {
+  const r = consumeToken(db, token, 'reset_password');
+  if (r.error) return r;
+  db.prepare("UPDATE customer_accounts SET password_hash = ?, updated_at = datetime('now') WHERE id = ?").run(hashPassword(password), r.accountId);
+  // Every existing session ends — a reset is how you lock out whoever else had it.
+  db.prepare('DELETE FROM customer_sessions WHERE account_id = ?').run(r.accountId);
+  addEvent(db, { accountId: r.accountId, actorKind: 'customer', actorId: r.accountId, type: 'password_reset', message: 'Password reset by email link; all sessions signed out' });
+  // Following a reset link proves control of the inbox.
+  markEmailVerified(db, r.accountId, { via: 'email_link', actorKind: 'customer', actorId: r.accountId });
+  return r;
+}
+
 // The intake guard. Any of the three external login kinds may submit; each
 // resolves to one customer_accounts row.
 export function makeSubmitterGuard(db, principals) {
@@ -75,7 +100,7 @@ export function makeSubmitterGuard(db, principals) {
     }
     const player = principals.playerFromToken(token);
     if (player) {
-      return { account: provisionAccount(db, { email: player.email, role: 'parent', player_user_id: player.player_user_id, player_id: player.id }), via: 'player' };
+      return { account: provisionAccount(db, { email: player.email, role: 'parent', player_user_id: player.player_user_id, player_ids: loginPlayers(db, player.player_user_id).map(p => p.id) }), via: 'player' };
     }
     return null;
   }
@@ -153,37 +178,6 @@ export function mountCustomerAuthRoutes(app, { db, principals, requireSubmitter 
       const r = await sendVerification(db, req.account);
       res.json({ ok: true, delivered: r.delivered, email_delivery: emailConfigured() });
     });
-
-  // Never reveals whether an account exists.
-  app.post('/api/customer/forgot-password',
-    rateLimit([{ limiter: ipHour, key: clientIp }, { limiter: emailHour, key: req => `reset:${bodyEmail(req)}` }]),
-    async (req, res) => {
-      const email = normalizeEmail(req.body?.email);
-      const account = isValidEmail(email) ? db.prepare("SELECT * FROM customer_accounts WHERE email = ? AND status = 'active'").get(email) : null;
-      if (account?.password_hash) {
-        // Without a provider sendAccountEmail logs the link in development
-        // only — never in production, where anyone reading the logs could
-        // take the account over.
-        const token = issueToken(db, account.id, 'reset_password', RESET_TTL_HOURS);
-        await sendAccountEmail(db, { account, kind: 'reset_password', url: publicUrl(`/account/reset?token=${token}`) });
-      }
-      res.json({ ok: true, email_delivery: emailConfigured() });
-    });
-
-  app.post('/api/customer/reset-password', rateLimit([{ limiter: ipHour, key: clientIp }]), (req, res) => {
-    const token = String(req.body?.token || '');
-    const password = String(req.body?.password || '');
-    if (password.length < PASSWORD_MIN) return res.status(400).json({ error: `Choose a password of at least ${PASSWORD_MIN} characters` });
-    const r = consumeToken(db, token, 'reset_password');
-    if (r.error) return res.status(400).json({ error: `${r.error} Request a new reset link.` });
-    db.prepare("UPDATE customer_accounts SET password_hash = ?, updated_at = datetime('now') WHERE id = ?").run(hashPassword(password), r.accountId);
-    // Every existing session ends — a reset is how you lock out whoever else had it.
-    db.prepare('DELETE FROM customer_sessions WHERE account_id = ?').run(r.accountId);
-    addEvent(db, { accountId: r.accountId, actorKind: 'customer', actorId: r.accountId, type: 'password_reset', message: 'Password reset by email link; all sessions signed out' });
-    // Following a reset link proves control of the inbox.
-    markEmailVerified(db, r.accountId, { via: 'email_link', actorKind: 'customer', actorId: r.accountId });
-    res.json({ ok: true });
-  });
 
   app.get('/api/customer/me', requireSubmitter, (req, res) => {
     res.json({

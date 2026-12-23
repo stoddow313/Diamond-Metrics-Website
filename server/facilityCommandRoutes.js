@@ -8,6 +8,7 @@
 //   POST /api/command/facilities/:id/teams · DELETE /api/command/facilities/:id/teams/:teamId
 //   GET|POST /api/command/facilities/:id/teams/:teamId/roster · PUT /api/command/facility-roster/:id
 //   POST /api/command/facility-roster/:id/identity
+//   GET|POST /api/command/facilities/:id/claim-links   parents' emails, and sending them the link to a profile
 //   PUT  /api/command/facility-events/:id            link the canonical tournament record
 //   POST /api/command/facilities/:id/history · DELETE /api/command/facilities/:id/history/:kind/:linkId
 import {
@@ -15,6 +16,7 @@ import {
   reissueAccess, linkTeam, createFacilityTeam, unlinkTeam, rosterForStaff, addRosterPlayers, updateRosterPlayer, removeRosterPlayer,
   restoreRosterPlayer, confirmRosterIdentity, linkEventTournament, linkHistory, unlinkHistory, usersView,
 } from './facilityService.js';
+import { claimLinksView, claimsReady, sendClaimLinks } from './facilityClaimLinks.js';
 
 const respond = fn => async (req, res) => {
   try {
@@ -27,7 +29,8 @@ const fail = (message, status = 400) => { throw Object.assign(new Error(message)
 
 export function mountFacilityCommandRoutes(app, { db, requireInternal, requireInternalRole }) {
   const canManage = requireInternalRole('admin', 'fulfillment');
-  const actor = req => ({ kind: 'internal', ...req.internal });
+  // Everything that writes is canManage, the roles that may see parents' emails.
+  const actor = req => ({ kind: 'internal', ...req.internal, can_see_emails: true });
   const facility = req => loadFacility(db, req.params.id);
   const userRow = req => {
     const u = db.prepare('SELECT * FROM facility_users WHERE id = ?').get(Number(req.params.userId));
@@ -42,6 +45,7 @@ export function mountFacilityCommandRoutes(app, { db, requireInternal, requireIn
   const overview = (req, f) => ({
     ...facilityOverview(db, f),
     can_manage: ['admin', 'fulfillment'].includes(req.internal.role),
+    claims_ready: claimsReady(db, f),
     tournaments: db.prepare('SELECT id, name, start_date, end_date FROM tournaments WHERE archived = 0 ORDER BY start_date DESC').all(),
     all_teams: db.prepare(
       `SELECT t.id, t.name, t.age_group, t.level, o.name AS organization_name FROM teams t JOIN organizations o ON o.id = t.organization_id
@@ -137,6 +141,18 @@ export function mountFacilityCommandRoutes(app, { db, requireInternal, requireIn
     const f = rosterRowFacility(req);
     const r = confirmRosterIdentity(db, f, req.params.rosterId, req.body || {}, req.internal);
     res.json({ roster: rosterForStaff(db, f, r.team_id) });
+  }));
+
+  // ── Claim links ────────────────────────────────────────────────────────
+  app.get('/api/command/facilities/:id/claim-links', canManage, respond((req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json(claimLinksView(db, facility(req)));
+  }));
+
+  app.post('/api/command/facilities/:id/claim-links', canManage, respond(async (req, res) => {
+    const f = facility(req);
+    const r = await sendClaimLinks(db, f, req.body || {}, actor(req));
+    res.json({ ...r, ...claimLinksView(db, f) });
   }));
 
   // ── Events and history ─────────────────────────────────────────────────

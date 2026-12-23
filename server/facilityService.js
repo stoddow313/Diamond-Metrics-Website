@@ -16,6 +16,7 @@ import { resolveAthlete } from './intakeFulfillment.js';
 import { loadPlayerIndex, scorePlayerCandidates, isAmbiguous } from './intakeMatching.js';
 import { gameLineups, gameSideNames, gameSideTeams, facilityTeamsById, TEAM_NAME, TEAM_AGE } from './facilityShared.js';
 import { upsertStaffInvite } from './staffAccess.js';
+import { revokeInvite } from './playerAccess.js';
 import { slugify } from './rosterLogic.js';
 import { newSlug } from './db.js';
 import { randomBytes } from 'node:crypto';
@@ -47,7 +48,7 @@ export function portalViewer(db, principals, token, facility) {
   if (internal) {
     if (!facility) fail('Not found', 404, { code: 'no_access' });
     const manage = ['admin', 'fulfillment'].includes(internal.role);
-    return { kind: 'internal', id: internal.id, name: internal.name, email: internal.email, role: internal.role, can_edit: manage, can_manage_users: manage, can_manage_teams: manage, can_upload: false };
+    return { kind: 'internal', id: internal.id, name: internal.name, email: internal.email, role: internal.role, can_edit: manage, can_manage_users: manage, can_manage_teams: manage, can_see_emails: manage, can_upload: false };
   }
   const staff = principals.staffFromToken(token);
   // No live session of any kind: sign in again (a 401 the page acts on).
@@ -61,7 +62,7 @@ export function portalViewer(db, principals, token, facility) {
   const manage = active && member.role === 'admin';
   return {
     kind: 'facility', id: staff.staff_user_id, name: staff.name || staff.email, email: staff.email, role: member.role, member_id: member.id, account,
-    can_edit: active, can_manage_users: manage, can_manage_teams: manage, can_upload: active,
+    can_edit: active, can_manage_users: manage, can_manage_teams: manage, can_see_emails: member.role === 'admin', can_upload: active,
   };
 }
 
@@ -222,7 +223,9 @@ export function updateFacilityTeam(db, facility, teamId, body, actor) {
   return teamsView(db, facility.id).find(t => t.id === cur.id);
 }
 
-export function rosterView(db, facilityId, teamId, { includeRemoved = false } = {}) {
+// Parents' addresses go only to a caller that asks for them (`emails`): facility
+// admins and our own staff. Anyone else learns just whether one is on file.
+export function rosterView(db, facilityId, teamId, { includeRemoved = false, emails = false } = {}) {
   return db.prepare(
     `SELECT r.*, (SELECT COUNT(DISTINCT gp.game_id) FROM facility_game_players gp JOIN facility_games g ON g.id = gp.game_id
                     JOIN intake_submissions s ON s.id = g.submission_id
@@ -233,6 +236,7 @@ export function rosterView(db, facilityId, teamId, { includeRemoved = false } = 
     .map(r => ({
       id: r.id, first_name: r.first_name, last_name: r.last_name, jersey: r.jersey, positions: r.positions, bats: r.bats, throws: r.throws,
       grad_year: r.grad_year, verified: !!r.player_id, status: r.status, games: r.games,
+      has_parent_email: !!r.parent_email, ...(emails ? { parent_email: r.parent_email } : {}),
     }));
 }
 
@@ -242,42 +246,75 @@ function rosterRow(db, facility, rosterId) {
   return r;
 }
 
+// One address per player: a confirmed player on several of this facility's
+// teams gets the same one on each (`fill`: only where there is none). A link
+// already emailed to an address that is being replaced stops working.
+function setParentEmail(db, r, email, { fill = false } = {}) {
+  const rows = r.player_id ? db.prepare('SELECT id, parent_email FROM facility_roster WHERE facility_id = ? AND player_id = ?').all(r.facility_id, r.player_id) : [r];
+  for (const row of rows) {
+    if (row.parent_email === email || (fill && row.parent_email)) continue;
+    db.prepare("UPDATE facility_roster SET parent_email = ?, updated_at = datetime('now') WHERE id = ?").run(email, row.id);
+    revokeInvite(db, r.player_id, row.parent_email);
+  }
+}
+
+// Someone already on the roster is not added twice, but a parent email they
+// were missing is filled in, so pasting the list again is how a facility adds
+// emails to a roster it already has. An address on file is never overwritten.
 export function addRosterPlayers(db, facility, teamId, list, actor) {
   if (!teamIdSet(db, facility.id).has(Number(teamId))) fail('Team not found', 404);
   const players = (Array.isArray(list) ? list : [list]).slice(0, 80).map(readRosterPlayer);
   if (!players.length) fail('Add at least one player.');
-  const existing = db.prepare("SELECT first_name, last_name FROM facility_roster WHERE facility_id = ? AND team_id = ? AND status = 'active'").all(facility.id, teamId);
-  const has = new Set(existing.map(p => `${p.first_name} ${p.last_name}`.toLowerCase()));
+  const key = p => `${p.first_name} ${p.last_name}`.toLowerCase();
+  const has = new Map(db.prepare("SELECT * FROM facility_roster WHERE facility_id = ? AND team_id = ? AND status = 'active'").all(facility.id, teamId).map(r => [key(r), r]));
   const ins = db.prepare(
-    `INSERT INTO facility_roster (facility_id, team_id, first_name, last_name, jersey, positions, bats, throws, grad_year, created_by_kind, created_by_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO facility_roster (facility_id, team_id, first_name, last_name, jersey, positions, bats, throws, grad_year, parent_email, created_by_kind, created_by_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   );
-  let added = 0;
-  const duplicates = [];
+  const out = { added: 0, duplicates: [], emails_added: 0, emails_kept: [], emails_ignored: 0 };
   db.transaction(() => {
     for (const p of players) {
       const name = `${p.first_name} ${p.last_name}`;
-      if (has.has(name.toLowerCase())) { duplicates.push(name); continue; }
-      has.add(name.toLowerCase());
-      ins.run(facility.id, teamId, p.first_name, p.last_name, p.jersey, p.positions, p.bats, p.throws, p.grad_year, actor.kind, actor.id ?? null);
-      added++;
+      if (p.parent_email && !actor.can_see_emails) { p.parent_email = ''; out.emails_ignored++; }
+      const cur = has.get(key(p));
+      if (cur) {
+        if (p.parent_email && !cur.parent_email) { setParentEmail(db, cur, p.parent_email, { fill: true }); cur.parent_email = p.parent_email; out.emails_added++; }
+        else {
+          out.duplicates.push(name);
+          if (p.parent_email && p.parent_email !== cur.parent_email) out.emails_kept.push(name);
+        }
+        continue;
+      }
+      const id = ins.run(facility.id, teamId, p.first_name, p.last_name, p.jersey, p.positions, p.bats, p.throws, p.grad_year, p.parent_email, actor.kind, actor.id ?? null).lastInsertRowid;
+      has.set(key(p), { id, facility_id: facility.id, player_id: null, ...p });
+      out.added++;
     }
   })();
-  if (added) activity(db, facility, actor, 'roster_added', `${added} player${added === 1 ? '' : 's'} added to ${facilityTeamsById(db, facility.id, [teamId]).get(Number(teamId)).name}`);
-  return { added, duplicates };
+  const n = (count, what) => `${count} ${what}${count === 1 ? '' : 's'}`;
+  const team = facilityTeamsById(db, facility.id, [teamId]).get(Number(teamId)).name;
+  if (out.added) activity(db, facility, actor, 'roster_added', `${n(out.added, 'player')} added to ${team}`);
+  if (out.emails_added) activity(db, facility, actor, 'parent_email', `${n(out.emails_added, 'parent email')} added to ${team}`);
+  return out;
 }
 
 // A confirmed identity keeps its name: changing it is a request to staff, not
 // an edit, so a link to a permanent profile is never silently re-pointed.
 export function updateRosterPlayer(db, facility, rosterId, body, actor) {
   const r = rosterRow(db, facility, rosterId);
+  if ('parent_email' in body && !actor.can_see_emails) fail('Only a facility admin can change a parent’s email.', 403);
   const next = readRosterPlayer({ ...r, ...body });
   if (r.player_id && actor.kind !== 'internal' && (next.first_name !== r.first_name || next.last_name !== r.last_name)) {
     fail('This player is confirmed by Diamond Metrics — message us to change the name.', 409);
   }
-  db.prepare(
-    `UPDATE facility_roster SET first_name = ?, last_name = ?, jersey = ?, positions = ?, bats = ?, throws = ?, grad_year = ?, updated_at = datetime('now') WHERE id = ?`
-  ).run(next.first_name, next.last_name, next.jersey, next.positions, next.bats, next.throws, next.grad_year, r.id);
+  db.transaction(() => {
+    db.prepare(
+      `UPDATE facility_roster SET first_name = ?, last_name = ?, jersey = ?, positions = ?, bats = ?, throws = ?, grad_year = ?, updated_at = datetime('now') WHERE id = ?`
+    ).run(next.first_name, next.last_name, next.jersey, next.positions, next.bats, next.throws, next.grad_year, r.id);
+    if ('parent_email' in body) setParentEmail(db, r, next.parent_email);
+  })();
+  if (next.parent_email !== r.parent_email) {
+    activity(db, facility, actor, 'parent_email', `Parent email ${!r.parent_email ? 'added' : next.parent_email ? 'changed' : 'removed'} for ${next.first_name} ${next.last_name}`);
+  }
   return rosterRow(db, facility, r.id);
 }
 
@@ -702,7 +739,7 @@ export function workspaceView(db, facility, viewer) {
       package: INTAKE_PACKAGES[facility.package_key]?.label || 'Rookie',
     },
     viewer: {
-      kind: viewer.kind, name: viewer.name, email: viewer.email, role: viewer.role, can_edit: viewer.can_edit, can_manage_users: viewer.can_manage_users, can_manage_teams: viewer.can_manage_teams, can_upload: viewer.can_upload,
+      kind: viewer.kind, name: viewer.name, email: viewer.email, role: viewer.role, can_edit: viewer.can_edit, can_manage_users: viewer.can_manage_users, can_manage_teams: viewer.can_manage_teams, can_see_emails: viewer.can_see_emails, can_upload: viewer.can_upload,
       // The staff portal has more for this login than this one workspace.
       staff_portal: viewer.kind === 'facility' && !!db.prepare(
         `SELECT 1 FROM team_users WHERE email = ? UNION SELECT 1 FROM tournament_users WHERE email = ? UNION SELECT 1 FROM event_users WHERE email = ?
@@ -813,7 +850,7 @@ export function rosterForStaff(db, facility, teamId) {
     const player = r.player_id ? db.prepare('SELECT id, first_name, last_name, slug, grad_year, is_public FROM players WHERE id = ?').get(r.player_id) : null;
     const candidates = r.player_id ? [] : scorePlayerCandidates(db, index, { first_name: r.first_name, last_name: r.last_name, birth_year: r.grad_year ? r.grad_year - 18 : null }, { teamIds: [r.team_id] });
     return {
-      ...r, player, candidates, ambiguous: isAmbiguous(candidates),
+      ...r, parent_email: undefined, has_parent_email: !!r.parent_email, player, candidates, ambiguous: isAmbiguous(candidates),
       confirmed_by_name: r.confirmed_by ? db.prepare('SELECT name FROM admins WHERE id = ?').get(r.confirmed_by)?.name : null,
     };
   });
@@ -835,6 +872,8 @@ export function confirmRosterIdentity(db, facility, rosterId, body, actor) {
   const note = str(body.note, 500);
   let playerId = null;
   if (action === 'unlink') {
+    // This parent was sent the wrong player's profile.
+    revokeInvite(db, r.player_id, r.parent_email);
     db.prepare("UPDATE facility_roster SET player_id = NULL, membership_id = NULL, confirmed_by = NULL, confirmed_at = NULL, updated_at = datetime('now') WHERE id = ?").run(r.id);
     activity(db, facility, { kind: 'internal', ...actor }, 'roster_unlinked', `${r.first_name} ${r.last_name} unlinked from their profile`);
     return rosterRow(db, facility, r.id);
@@ -853,6 +892,7 @@ export function confirmRosterIdentity(db, facility, rosterId, body, actor) {
     fail('action must be link, new_player or unlink');
   }
   db.transaction(() => {
+    if (r.player_id !== playerId) revokeInvite(db, r.player_id, r.parent_email);
     const membershipId = ensureMembership(db, r, playerId);
     db.prepare("UPDATE facility_roster SET player_id = ?, membership_id = ?, confirmed_by = ?, confirmed_at = datetime('now'), updated_at = datetime('now') WHERE id = ?")
       .run(playerId, membershipId, actor.id, r.id);

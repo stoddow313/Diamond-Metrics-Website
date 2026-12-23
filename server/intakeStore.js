@@ -16,7 +16,7 @@ export const getAccount = (db, id) => db.prepare('SELECT * FROM customer_account
 // A coach or player who already has a staff/player login submits under one
 // contact record, found or created by email. password_hash stays NULL on a
 // provisioned record — the person keeps signing in with their existing login.
-export function provisionAccount(db, { email, first_name = '', last_name = '', role = 'parent', staff_user_id = null, player_user_id = null, player_id = null }) {
+export function provisionAccount(db, { email, first_name = '', last_name = '', role = 'parent', staff_user_id = null, player_user_id = null, player_ids = [] }) {
   const normalized = normalizeEmail(email);
   let account = db.prepare('SELECT * FROM customer_accounts WHERE email = ?').get(normalized);
   if (!account) {
@@ -30,9 +30,9 @@ export function provisionAccount(db, { email, first_name = '', last_name = '', r
     if (player_user_id && !account.player_user_id) db.prepare('UPDATE customer_accounts SET player_user_id = ? WHERE id = ?').run(player_user_id, account.id);
     account = getAccount(db, account.id);
   }
-  // An admin issued that player invite for that player, so the link is
-  // already verified — it becomes one of "my athletes".
-  if (player_id) {
+  // We issued each of those player invites for that player, so the links are
+  // already verified — they become "my athletes".
+  for (const player_id of player_ids) {
     db.prepare(
       `INSERT OR IGNORE INTO customer_athletes (account_id, player_id, relationship, verified_by) VALUES (?, ?, 'invite_claim', NULL)`
     ).run(account.id, player_id);

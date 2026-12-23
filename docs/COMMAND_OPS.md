@@ -1294,6 +1294,29 @@ and **Restore** brings it back. Nothing is deleted.
   belongs to another organization, or that another facility also has, is renamed
   in this workspace only; Teams & identity shows "record: …" beside it.
 
+**Parent emails and claim links.** Facility admins (and our staff) add a parent
+email to each roster row, by hand or in **Paste a roster**; only they can see
+the addresses, members just see that one is on file. When a game's results are
+released, open **Command → the facility → Claim links**:
+- **Ready** means matched to a profile, has a parent email, has released
+  results, and nobody has claimed it. **Send N claim links** emails everyone
+  shown (use the team filter for one team); **Send** and **Resend** do one.
+  Nothing goes out on its own. The other labels say what is missing, or hover.
+- A parent with several players gets one email, and can put them all on one
+  login; `/me` then has a player picker. A link works for 30 days and once.
+- **Check the address before sending:** whoever opens the link gets the
+  profile. Changing an address, or undoing a match, kills the link already
+  sent. There is no button to undo a claim by the wrong person.
+- A player on several teams has one address across them. Pasting never replaces
+  an address already there.
+- Replies go to `DM_CONTACT_TO`. Each email names the facility as the source of
+  the address, so the facility should have the parents' OK to share it, and the
+  privacy policy should cover addresses that arrive this way.
+- **Forgot password** on the sign-in page works for parents' logins. Coach and
+  facility logins are still reset by a person (**New link**).
+Code: `server/facilityClaimLinks.js`, `server/playerAccess.js` (links, logins,
+resets), `src/pages/command/ClaimLinksTab.jsx`.
+
 **What Command does:**
 - Submitted games appear in the **Intake queue** with the facility's chip;
   filter by facility, then event, team and dates. **Draft** there means the

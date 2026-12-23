@@ -2,7 +2,8 @@
 // minted for one kind can never satisfy another kind's guard:
 //
 //   internal  admins (admin | analyst | reviewer | fulfillment) — Command + Admin
-//   player    player_users — an invite-claimed athlete portal (one player per login)
+//   player    player_users — an invite-claimed athlete portal; one login may
+//             cover several athletes (siblings), and a session looks at one
 //   staff     staff_users — invite-claimed coach/director dashboards
 //   customer  customer_accounts — self-serve footage submitters; one login
 //             covers every athlete and team the person is linked to
@@ -29,7 +30,11 @@ export function makePrincipals(db) {
   };
 
   const createSession = adminId => mint('sessions', 'admin_id', adminId);
-  const createPlayerSession = playerUserId => mint('player_sessions', 'player_user_id', playerUserId);
+  const createPlayerSession = (playerUserId, playerId = null) => {
+    const token = mint('player_sessions', 'player_user_id', playerUserId);
+    if (playerId) db.prepare('UPDATE player_sessions SET player_id = ? WHERE token = ?').run(playerId, token);
+    return token;
+  };
   const createStaffSession = staffUserId => mint('staff_sessions', 'staff_user_id', staffUserId);
   const createCustomerSession = accountId => mint('customer_sessions', 'account_id', accountId);
 
@@ -43,13 +48,15 @@ export function makePrincipals(db) {
     ).get(token) || null;
   }
 
+  // The athlete the session chose, as long as the login still covers them.
   function playerFromToken(token) {
     if (!token) return null;
     return db.prepare(
       `SELECT ps.token, pu.id AS player_user_id, pu.email, p.*
        FROM player_sessions ps
        JOIN player_users pu ON pu.id = ps.player_user_id
-       JOIN players p ON p.id = pu.player_id
+       LEFT JOIN player_user_players l ON l.player_id = ps.player_id AND l.player_user_id = pu.id
+       JOIN players p ON p.id = COALESCE(l.player_id, pu.player_id)
        WHERE ps.token = ? AND ps.expires_at > datetime('now')`
     ).get(token);
   }

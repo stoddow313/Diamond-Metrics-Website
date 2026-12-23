@@ -429,7 +429,9 @@ function InvitePanel({ playerId, onError }) {
           </code>
           <PrimaryButton type="button" onClick={copy}>{copied ? 'Copied ✓' : 'Copy invite link'}</PrimaryButton>
           <GhostButton type="button" disabled={busy} onClick={generate}>Regenerate</GhostButton>
-          <span className="text-xs" style={{ color: '#64748b' }}>Expires {state.invite.expires_at.slice(0, 10)}</span>
+          <span className="text-xs" style={{ color: '#64748b' }}>
+            {state.invite.email_status === 'sent' && `Emailed to ${state.invite.email} · `}Expires {state.invite.expires_at.slice(0, 10)}
+          </span>
         </div>
       ) : (
         <PrimaryButton type="button" disabled={busy} onClick={generate}>

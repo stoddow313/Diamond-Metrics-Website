@@ -10,6 +10,7 @@ import { Field, TextInput, Select, PrimaryButton, GhostButton, ErrorNote } from 
 import { Tooltip, InfoTip } from '../../components/Tooltip';
 import { TextArea } from '../intake/ui';
 import { StageChip, Tag, Panel, Toast } from './intakeShared';
+import ClaimLinksTab from './ClaimLinksTab';
 import { Verified, CopyLink, TextButton, FilterChips } from '../facility/shared';
 import { muted, faint, line, when, matchup, fullName, teamLabel } from '../facility/format';
 
@@ -98,6 +99,7 @@ export function FacilitiesListPage() {
 const TABS = [
   { key: 'games', label: 'Games' },
   { key: 'teams', label: 'Teams & identity' },
+  { key: 'claims', label: 'Claim links', manage: true },
   { key: 'events', label: 'Events' },
   { key: 'people', label: 'People' },
   { key: 'history', label: 'History' },
@@ -143,11 +145,12 @@ export function FacilityAdminPage() {
 
       <div className="mb-5">
         <FilterChips label="Section" value={tab} onChange={k => setParams(k === 'games' ? {} : { tab: k }, { replace: true })}
-          items={TABS.map(t => ({ ...t, n: { games: data.games.length, teams: data.teams.length, events: data.events.length, people: data.users.length, history: data.history.length }[t.key] }))} />
+          items={TABS.filter(t => can || !t.manage).map(t => ({ ...t, n: { games: data.games.length, teams: data.teams.length, claims: data.claims_ready, events: data.events.length, people: data.users.length, history: data.history.length }[t.key] }))} />
       </div>
 
       {tab === 'games' && <GamesTab data={data} />}
       {tab === 'teams' && <TeamsTab data={data} act={act} can={can} />}
+      {tab === 'claims' && can && <ClaimLinksTab facilityId={f.id} teams={data.teams} onChanged={load} onTeams={() => setParams({ tab: 'teams' }, { replace: true })} />}
       {tab === 'events' && <EventsTab data={data} act={act} can={can} />}
       {tab === 'people' && <PeopleTab data={data} act={act} can={can} />}
       {tab === 'history' && <HistoryTab data={data} act={act} can={can} />}

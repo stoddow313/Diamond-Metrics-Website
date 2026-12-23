@@ -2,7 +2,7 @@ import express from 'express';
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { db, hashPassword, newSlug, UPLOADS_DIR } from './db.js';
+import { db, newSlug, UPLOADS_DIR } from './db.js';
 import {
   METRICS, CATEGORIES, ATTRIBUTES, GAME_TYPES,
   VALID_METRIC_KEYS, ZERO_UNMEASURED_KEYS, heroSetForPosition, positionGroup,
@@ -15,6 +15,7 @@ import { findInvalidZeroEntries, excludeInvalidZeroEntries, summarizeZeroReport 
 import { makePrincipals } from './principals.js';
 import { mountCustomerAuthRoutes, makeSubmitterGuard } from './customerAuth.js';
 import { mountAuthRoutes } from './authRoutes.js';
+import { mountPlayerAccessRoutes, loginPlayers } from './playerAccess.js';
 import { mountIntakeRoutes, mountIntakeConfigRoute, intakeEnabled } from './intakeRoutes.js';
 import { mountIntakeCommandRoutes } from './intakeCommandRoutes.js';
 import { mountTeamRoutes } from './teamRoutes.js';
@@ -81,7 +82,7 @@ app.get('/api/health', (_req, res) => res.json({ ok: true }));
 const principals = makePrincipals(db);
 const {
   requireAdmin, currentUser, requireInternal, requireInternalRole,
-  createPlayerSession, playerFromToken, requirePlayer,
+  playerFromToken, requirePlayer,
   staffFromToken, requireStaff,
 } = principals;
 
@@ -598,78 +599,9 @@ app.get('/api/public/players/:slug/card', (req, res) => {
   res.json(payload);
 });
 
-// ── Invites & player portal ──────────────────────────────────────────────
-// Admin generates a per-player invite link; the recipient claims it with an
-// email + password, then signs in to see their own profile in isolation
-// (their portal works even when the public profile is disabled).
-
-app.post('/api/players/:id/invite', requireAdmin, (req, res) => {
-  const player = db.prepare('SELECT id FROM players WHERE id = ?').get(req.params.id);
-  if (!player) return res.status(404).json({ error: 'Player not found' });
-
-  const account = db.prepare('SELECT email FROM player_users WHERE player_id = ?').get(player.id);
-  if (account) return res.status(409).json({ error: `Account already claimed by ${account.email}` });
-
-  db.prepare('DELETE FROM invites WHERE player_id = ?').run(player.id);
-  const token = randomBytes(16).toString('hex');
-  db.prepare(
-    `INSERT INTO invites (token, player_id, expires_at) VALUES (?, ?, datetime('now', '+30 days'))`
-  ).run(token, player.id);
-  const invite = db.prepare('SELECT token, expires_at, claimed_at FROM invites WHERE player_id = ?').get(player.id);
-  res.status(201).json({ invite });
-});
-
-app.get('/api/players/:id/invite', requireAdmin, (req, res) => {
-  const player = db.prepare('SELECT id FROM players WHERE id = ?').get(req.params.id);
-  if (!player) return res.status(404).json({ error: 'Player not found' });
-  const invite = db.prepare(
-    `SELECT token, expires_at, claimed_at FROM invites WHERE player_id = ? AND expires_at > datetime('now')`
-  ).get(player.id) || null;
-  const account = db.prepare('SELECT email, created_at FROM player_users WHERE player_id = ?').get(player.id) || null;
-  res.json({ invite, account });
-});
-
-// Public: the claim page looks the invite up before showing the form.
-app.get('/api/invites/:token', (req, res) => {
-  const invite = db.prepare(
-    `SELECT i.token, i.expires_at, i.claimed_at, p.first_name, p.last_name
-     FROM invites i JOIN players p ON p.id = i.player_id WHERE i.token = ?`
-  ).get(req.params.token);
-  if (!invite) return res.status(404).json({ error: 'Invite not found' });
-  res.json({
-    player: { first_name: invite.first_name, last_name: invite.last_name },
-    claimed: !!invite.claimed_at,
-    expired: db.prepare(`SELECT 1 FROM invites WHERE token = ? AND expires_at <= datetime('now')`).get(req.params.token) != null,
-  });
-});
-
-app.post('/api/invites/:token/claim', (req, res) => {
-  const invite = db.prepare(
-    `SELECT * FROM invites WHERE token = ? AND expires_at > datetime('now')`
-  ).get(req.params.token);
-  if (!invite) return res.status(404).json({ error: 'This invite link is invalid or has expired' });
-  if (invite.claimed_at) return res.status(409).json({ error: 'This invite has already been claimed' });
-
-  const email = String((req.body || {}).email || '').toLowerCase().trim();
-  const password = String((req.body || {}).password || '');
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'A valid email is required' });
-  if (password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters' });
-  if (db.prepare('SELECT 1 FROM player_users WHERE email = ?').get(email) || db.prepare('SELECT 1 FROM admins WHERE email = ?').get(email)) {
-    return res.status(409).json({ error: 'An account with this email already exists' });
-  }
-
-  const info = db.prepare(
-    'INSERT INTO player_users (player_id, email, password_hash) VALUES (?, ?, ?)'
-  ).run(invite.player_id, email, hashPassword(password));
-  db.prepare(`UPDATE invites SET claimed_at = datetime('now') WHERE token = ?`).run(invite.token);
-
-  const player = db.prepare('SELECT first_name, last_name, slug FROM players WHERE id = ?').get(invite.player_id);
-  const token = createPlayerSession(info.lastInsertRowid);
-  res.status(201).json({
-    token,
-    admin: { email, name: `${player.first_name} ${player.last_name}`, role: 'player', slug: player.slug },
-  });
-});
+// ── Player portal ────────────────────────────────────────────────────────
+// The claim link that creates a player login, and its athletes: playerAccess.js.
+mountPlayerAccessRoutes(app, { db, principals });
 
 // Portal: the claimed account's own data, visibility-independent.
 // Re-select clean columns — req.player carries session-join fields that must
@@ -678,12 +610,18 @@ function portalPlayer(req) {
   return db.prepare(`SELECT id, ${PUBLIC_PLAYER_COLS} FROM players WHERE id = ?`).get(req.player.id);
 }
 
-app.get('/api/portal/profile', requirePlayer, (req, res) => {
+function portalProfile(req) {
   const payload = buildProfilePayload(portalPlayer(req));
   // DOB stays out of public payloads; the player sees their own for editing.
   const dob = db.prepare('SELECT date_of_birth FROM players WHERE id = ?').get(req.player.id)?.date_of_birth || null;
-  res.json({ ...payload, player: { ...payload.player, date_of_birth: dob }, is_public: !!req.player.is_public });
-});
+  return {
+    ...payload, player: { ...payload.player, date_of_birth: dob }, is_public: !!req.player.is_public,
+    // Which athlete this is, and the others the same login covers.
+    player_id: req.player.id, players: loginPlayers(db, req.player.player_user_id),
+  };
+}
+
+app.get('/api/portal/profile', requirePlayer, (req, res) => res.json(portalProfile(req)));
 
 app.get('/api/portal/card', requirePlayer, (req, res) => {
   const payload = buildCardPayload(portalPlayer(req));
@@ -714,7 +652,7 @@ app.put('/api/portal/profile', requirePlayer, (req, res) => {
   const sets = Object.keys(data).map(c => `${c} = @${c}`).join(', ');
   db.prepare(`UPDATE players SET ${sets}, updated_at = datetime('now') WHERE id = @id`)
     .run({ ...data, id: req.player.id });
-  res.json({ ...buildProfilePayload(portalPlayer(req)), is_public: !!req.player.is_public });
+  res.json(portalProfile(req));
 });
 
 const PHOTO_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };

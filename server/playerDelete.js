@@ -18,8 +18,16 @@ export function deletePlayers(db, ids) {
       db.prepare('DELETE FROM roster_memberships WHERE player_id = ?').run(id);
       db.prepare('DELETE FROM player_ratings WHERE player_id = ?').run(id);
       db.prepare('DELETE FROM invites WHERE player_id = ?').run(id);
-      db.prepare('DELETE FROM player_sessions WHERE player_user_id IN (SELECT id FROM player_users WHERE player_id = ?)').run(id);
-      db.prepare('DELETE FROM player_users WHERE player_id = ?').run(id);
+      // A login that also covers a sibling opens on them instead; one that
+      // covered only this player goes with them.
+      db.prepare('DELETE FROM player_user_players WHERE player_id = ?').run(id);
+      db.prepare('UPDATE player_sessions SET player_id = NULL WHERE player_id = ?').run(id);
+      for (const login of db.prepare('SELECT id FROM player_users WHERE player_id = ?').all(id)) {
+        const next = db.prepare('SELECT player_id FROM player_user_players WHERE player_user_id = ? ORDER BY created_at, player_id LIMIT 1').get(login.id);
+        if (next) { db.prepare('UPDATE player_users SET player_id = ? WHERE id = ?').run(next.player_id, login.id); continue; }
+        db.prepare('DELETE FROM player_sessions WHERE player_user_id = ?').run(login.id);
+        db.prepare('DELETE FROM player_users WHERE id = ?').run(login.id);
+      }
 
       // Command (Phase 1) added three more player references. Without these
       // the delete aborts on a foreign key for any athlete who has been
