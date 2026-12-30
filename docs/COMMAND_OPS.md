@@ -1046,6 +1046,13 @@ Code: `voidedPlays`, `restoreEvent` and `insertPlateAppearance` in
   lineup* fixes a lineup after play: add a missing player, reorder (↑ ↓), change
   a player or a position. A warning appears when a substitution points at a
   slot that moved.
+- **Home and away the wrong way round:** **⇄** between the two scores switches
+  them, from either job of a paired game. At-bats already scored stay in their
+  innings and go to the other team's batters and pitcher (the page asks first);
+  click it again to go back. A play given to a named player, a substitution, or
+  a *Fix state* on the score, bases or batter belongs to one team, so the switch
+  is refused and lists what to void first. A final game must be reopened first.
+  Code: `setHomeAway` in `server/scorebook.js`.
 - **Earlier innings:** the *Innings* chips (T1 B1 …) open a half's
   at-bats, each showing the outs and bases before it and the batter's slot. The
   header names who pitched the half; ⓘ shows the defense at its first at-bat.

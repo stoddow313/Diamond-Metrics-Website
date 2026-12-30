@@ -17,7 +17,7 @@ process.env.DM_LOG_SILENT = '1';
 
 const { db } = await import('./db.js');
 const { PACKAGES } = await import('./commandLogic.js');
-const { appendEvent, appendPlateAppearance, correctEvent, voidEvent, replayJob, voidedPlays, restoreEvent, insertPlateAppearance, placeSubstitution } = await import('./scorebook.js');
+const { appendEvent, appendPlateAppearance, correctEvent, voidEvent, replayJob, voidedPlays, restoreEvent, insertPlateAppearance, placeSubstitution, setHomeAway } = await import('./scorebook.js');
 const { pairJobs } = await import('./gamePairing.js');
 
 let admin, baseball, team;
@@ -67,6 +67,28 @@ test('a lineup of eleven is kept whole on both sides, and the order cycles throu
   assert.equal(stat(rp, P[10], 'bs_pa'), 1, 'the 11th batter batted');
   assert.equal(lastPa(rp).batter.slot, 1, 'after the 11th comes the 1st');
   assert.equal(lastPa(rp).batter.player_id, P[0]);
+
+  // Home and away were the wrong way round: the plays stay put and change teams.
+  pa(j, 'single');                                      // bottom 2: their 4th, who steals second
+  const steal = appendEvent(db, j, { event_type: 'runner', payload: { from: 1, to: 2, how: 'stolen_base', runner_label: '#13' } }, admin).event.id;
+  const wrong = replayJob(db, j);
+  const sw = setHomeAway(db, j, { us_is_home: true }, admin);
+  assert.equal(sw.state.us_is_home, true);
+  assert.deepEqual([sw.state.half, sw.state.inning, sw.state.outs], ['bottom', 2, 0]);
+  assert.deepEqual([sw.state.score.us, sw.state.score.them], [wrong.state.score.them, wrong.state.score.us]);
+  assert.equal(stat(sw, P[10], 'bs_pa'), 0, 'the nine-batter top half was theirs');
+  assert.equal(stat(sw, P[8], 'bs_bf'), 12, 'and our pitcher faced both top halves');
+  assert.equal(lastPa(sw).batter.player_id, P[3]);
+  assert.equal(stat(sw, P[3], 'bs_sb'), 1, 'the steal follows whoever is on the base');
+  assert.equal(JSON.parse(db.prepare('SELECT payload FROM cmd_events WHERE id = ?').get(steal).payload).runner_label, undefined);
+  const back = setHomeAway(db, j, { us_is_home: false }, admin);
+  assert.deepEqual(back.tallies, wrong.tallies, 'switching back restores every line');
+
+  // A play given to a named player can't change teams.
+  for (let i = 0; i < 3; i++) pa(j, 'groundout');       // to the top of the 3rd, where we bat
+  pa(j, 'single', { pa: { batter_player_id: P[4], batter_label: 'P5 Player', out_of_order_ok: true } });
+  assert.throws(() => setHomeAway(db, j, { us_is_home: true }, admin), /1 scored play is tied to a specific player or team \(T3 P5 Player: single/);
+  assert.equal(replayJob(db, j).state.us_is_home, false);
 });
 
 test("a lineup missing a player is edited after play, and every at-bat re-aligns", () => {

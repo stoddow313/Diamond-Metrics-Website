@@ -2,7 +2,7 @@
 // client never keeps its own copy of the truth.
 import { replayJob, appendEvent, appendPlateAppearance, correctEvent, voidEvent, disputeEvent, resolveEvent, rulesetFor, refreshLiveSource,
          EVENT_TYPES, PA_RESULTS, PITCH_RESULTS, RUNNER_HOWS, SUB_KINDS, FINAL_REASONS, BATTED_BALLS, DIRECTIONS, POSITION_NUMBERS, setEventClip, setStartingPitcher,
-         linkOpponentPlayers, opponentLabels, voidedPlays, restoreEvent, insertPlateAppearance, placeSubstitution, IN_PLAY_RESULTS } from './scorebook.js';
+         linkOpponentPlayers, opponentLabels, voidedPlays, restoreEvent, insertPlateAppearance, placeSubstitution, setHomeAway, IN_PLAY_RESULTS } from './scorebook.js';
 import { pairingOf, pairJobIds, partnerRoster } from './gamePairing.js';
 import { PITCH_TYPES } from './radarImport.js';
 import { requirementEnabled, METRIC_BY_ATTEMPT } from './measurementLogic.js';
@@ -111,6 +111,11 @@ export function mountScorebookRoutes(app, { db, requireInternal }) {
   app.post('/api/command/jobs/:id/scorebook/link-opponents', requireInternal, (req, res) => handle(res, () => {
     const rp = linkOpponentPlayers(db, Number(req.params.id), req.body?.mapping || {}, req.internal.id);
     res.json({ linked: rp.linked, ...payloadFor(Number(req.params.id), rp) });
+  }));
+
+  // Home and away switched after the lineups were saved: { us_is_home } as this job sees it.
+  app.post('/api/command/jobs/:id/scorebook/home-away', requireInternal, (req, res) => handle(res, () => {
+    res.json(payloadFor(Number(req.params.id), setHomeAway(db, Number(req.params.id), req.body || {}, req.internal.id)));
   }));
 
   // Our starting pitcher, after the fact (retroactive on replay) — or an audited unknown-pitcher exception.
