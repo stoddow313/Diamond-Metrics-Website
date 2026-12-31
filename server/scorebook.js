@@ -1220,6 +1220,51 @@ export function setStartingPitcher(db, jobId, { player_id = null, unknown_reason
   return { event_id: c.event_id, superseded_id: c.superseded_id, ...replayJob(db, jobId) };
 }
 
+// Home and away, entered the wrong way round at setup. The top half belongs to
+// the away team, so plays already scored replay with the other team's batters
+// and pitcher; only a play tied to one player or team can't move, and stops the
+// switch. A paired game can hold home/away on both teams' lineups: all change.
+const PLAYER_FIELDS = ['batter_player_id', 'batter_label', 'pitcher_player_id', 'pitcher_label', 'error_player_id', 'error_label', 'attempt_id', 'radar_reading_id'];
+function tiedToOneSide(e) {
+  const p = e.payload || {};
+  if (e.event_type === 'substitution') return true;
+  if (e.event_type === 'state_adjustment') return !!(p.score || p.bases || p.next_slot);
+  return ['plate_appearance', 'runner', 'pitch'].includes(e.event_type) && PLAYER_FIELDS.some(k => p[k]);
+}
+
+export function setHomeAway(db, jobId, { us_is_home } = {}, actorId) {
+  if (typeof us_is_home !== 'boolean') throw err('Say whether we are the home team (us_is_home)');
+  const { hostId, flip } = scorebookOf(db, jobId);
+  const before = replayJob(db, jobId);
+  if (before.state.us_is_home == null) throw err('Enter our lineup first', 409);
+  if (before.state.us_is_home === us_is_home) return before;   // already so: a second click, or the other team's page
+  if (before.state.final) throw err('Game is final — reopen it to switch home and away', 409);
+  const firstPlay = before.events.findIndex(e => ['plate_appearance', 'runner'].includes(e.event_type));
+  const tied = firstPlay < 0 ? [] : before.events.slice(firstPlay).filter(tiedToOneSide);
+  if (tied.length) {
+    // A pitch or runner play is shown as the at-bat it belongs to.
+    const entry = id => before.log.find(l => l.id === id && !l.child);
+    const plays = [...new Set(tied.map(e => entry(e.id) || entry(e.parent_event_id)).filter(Boolean))];
+    const shown = plays.slice(0, 3).map(l => `${l.half === 'top' ? 'T' : 'B'}${l.inning} ${l.text}`).join('; ');
+    throw err(`Can't switch yet: ${plays.length} scored play${plays.length === 1 ? ' is' : 's are'} tied to a specific player or team (${shown}${plays.length > 3 ? '; …' : ''}). Void ${plays.length === 1 ? 'it' : 'them'} in Play by play, switch, then score ${plays.length === 1 ? 'it' : 'them'} again.`, 409);
+  }
+  const stored = flip ? !us_is_home : us_is_home;   // the host's perspective
+  db.transaction(() => {
+    for (const e of loadEvents(db, hostId)) {
+      if (e.event_type !== 'lineup' || typeof e.payload?.us_is_home !== 'boolean') continue;
+      correctEvent(db, e.id, { payload: { ...e.payload, us_is_home: stored } }, actorId, `home and away switched: ${e.payload.us_is_home ? 'home to away' : 'away to home'}`);
+    }
+    // A runner play moves whoever is on its base; the name saved with it was the other team's.
+    const runner = db.prepare('UPDATE cmd_events SET player_id = NULL, payload = ? WHERE id = ?');
+    for (const e of loadEvents(db, hostId)) {
+      if (e.event_type !== 'runner' || !(e.payload.runner_player_id || e.payload.runner_label)) continue;
+      const { runner_player_id: _id, runner_label: _label, ...rest } = e.payload;
+      runner.run(JSON.stringify(rest), e.id);
+    }
+  })();
+  return replayJob(db, jobId);
+}
+
 // Void: supersede with no replacement (children too). History stays.
 export function voidEvent(db, eventId, actorId, note = '', { viewJobId = null } = {}) {
   const old = db.prepare("SELECT * FROM cmd_events WHERE id = ? AND status IN ('active','needs_review')").get(eventId);

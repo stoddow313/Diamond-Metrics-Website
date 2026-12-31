@@ -193,6 +193,7 @@ export const api = {
   commandTournamentLink: (jobId) => request(`/api/command/jobs/${jobId}/tournament-link`),
   commandTournamentLinkSet: (jobId, body) => request(`/api/command/jobs/${jobId}/tournament-link`, { method: 'POST', body }),
   commandTournamentUnlink: (jobId) => request(`/api/command/jobs/${jobId}/tournament-link`, { method: 'DELETE' }),
+  commandScorebookHomeAway: (jobId, usIsHome) => request(`/api/command/jobs/${jobId}/scorebook/home-away`, { method: 'POST', body: { us_is_home: usIsHome } }),
   commandScorebookStartingPitcher: (jobId, body) => request(`/api/command/jobs/${jobId}/scorebook/starting-pitcher`, { method: 'POST', body }),
   commandEmailTest: (to) => request('/api/command/email/test', { method: 'POST', body: { to } }),
   commandBackupVerify: () => request('/api/command/backups/verify', { method: 'POST' }),

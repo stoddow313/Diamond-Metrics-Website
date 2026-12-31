@@ -16,7 +16,7 @@ process.env.DM_LOG_SILENT = '1';
 
 const { db } = await import('./db.js');
 const { PACKAGES } = await import('./commandLogic.js');
-const { appendEvent, appendPlateAppearance, replayJob, liveRecordReport, setStartingPitcher, linkOpponentPlayers, correctEvent } = await import('./scorebook.js');
+const { appendEvent, appendPlateAppearance, replayJob, liveRecordReport, setStartingPitcher, linkOpponentPlayers, correctEvent, setHomeAway } = await import('./scorebook.js');
 const { pairJobs, unpairJobs, pairingOf, pairingCandidates, footageJobIds } = await import('./gamePairing.js');
 const { createAttempt } = await import('./measurementLogic.js');
 const { mountCommandRadarRoutes } = await import('./commandRadarRoutes.js');
@@ -148,6 +148,14 @@ test("the guest can enter its own lineup first; the opponent's players must come
   assert.equal(host.state.us_is_home, false, 'the host learns home/away from the guest lineup');
   assert.equal(host.state.lineups.them.slots[0].current.player_id, V.top);
   lineup(hj, 'us', [[H.lead, 'SS'], [H.bess, 'P']], { us_is_home: false });
+  assert.equal(replayJob(db, vj).state.us_is_home, true);
+
+  // Entered the wrong way round: either job switches it, and both lineups follow.
+  assert.equal(setHomeAway(db, vj, { us_is_home: false }, admin).state.us_is_home, false);
+  assert.equal(replayJob(db, hj).state.us_is_home, true);
+  assert.equal(replayJob(db, hj).state.expected_batter.player_id, V.top, 'Vice bat first now');
+  assert.deepEqual(replayJob(db, hj).events.filter(e => e.event_type === 'lineup').map(e => e.payload.us_is_home), [true, true]);
+  assert.equal(setHomeAway(db, hj, { us_is_home: false }, admin).state.us_is_home, false, 'and back, from the other side');
   assert.equal(replayJob(db, vj).state.us_is_home, true);
 });
 

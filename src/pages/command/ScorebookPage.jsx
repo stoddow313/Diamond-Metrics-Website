@@ -283,6 +283,17 @@ export default function ScorebookPage() {
     setSetup(null);
   }
 
+  // Home and away set the wrong way round: switch them. Plays already scored
+  // stay in their innings and go to the other team's batters and pitcher.
+  async function switchHomeAway() {
+    const toHome = !state.us_is_home;
+    const them = data.partner?.team_name || data.job.opponent_label || 'Them';
+    const scored = data.log.filter(l => l.type === 'plate_appearance').length;
+    if (scored && !window.confirm(`Make ${toHome ? 'us' : them} the home team? ${scored === 1 ? 'The at-bat already scored moves' : `The ${scored} at-bats already scored move`} to the other team's batters and pitcher.`)) return;
+    const d = await run(() => api.commandScorebookHomeAway(jobId, toHome), `Switched — ${toHome ? them : 'we'} bat${toHome ? 's' : ''} first`);
+    if (d) { setBatterOverride(''); setPitches(list => list.map(p => ({ ...p, radar_reading_id: undefined }))); }
+  }
+
   // ── substitutions ────────────────────────────────────────────────────
   async function saveSub() {
     const s = sub;
@@ -388,14 +399,22 @@ export default function ScorebookPage() {
       <section className="rounded-2xl border px-4 py-2 mb-3" style={cardStyle} data-testid="scoreboard">
         <div className="flex items-center justify-between gap-3 flex-wrap lg:flex-nowrap">
           <div className="flex items-center gap-4 min-w-0">
-            <div className="flex items-baseline gap-1.5">
-              <p className="text-[10px] font-bold uppercase tracking-widest max-w-[110px] truncate" style={{ color: '#64748b' }} title={`Away · ${awayLabel === 'us' ? 'us' : (data.job.opponent_label || 'them')}`}>{awayLabel === 'us' ? 'Us' : (data.job.opponent_label || 'Them')}</p>
-              <p className="text-2xl font-black tabular-nums text-white">{state.score[awayLabel]}</p>
-            </div>
-            <div className="flex items-baseline gap-1.5">
-              <p className="text-[10px] font-bold uppercase tracking-widest max-w-[110px] truncate" style={{ color: '#64748b' }} title={`Home · ${homeLabel === 'us' ? 'us' : (data.job.opponent_label || 'them')}`}>{homeLabel === 'us' ? 'Us' : (data.job.opponent_label || 'Them')}</p>
-              <p className="text-2xl font-black tabular-nums text-white">{state.score[homeLabel]}</p>
-            </div>
+            {[['Away', awayLabel], ['Home', homeLabel]].map(([place, side], i) => (
+              <div key={place} className="flex items-center gap-4">
+                {i === 1 && lineupsReady && !state.final && (
+                  <button onClick={switchHomeAway} disabled={busy || !!resultPanel || !!fixState} className="w-7 h-7 -mx-1 rounded-lg border text-sm cursor-pointer hover:bg-slate-800 disabled:opacity-40 disabled:cursor-default"
+                    style={{ borderColor: '#334155', color: '#cfe8ff' }} data-testid="switch-home-away" aria-label="Switch home and away"
+                    title={resultPanel || fixState ? 'Finish what is open below first' : 'Switch home and away'}>⇄</button>
+                )}
+                <div className="flex items-center gap-2" data-testid={`score-${place.toLowerCase()}`}>
+                  <div className="text-[10px] font-bold uppercase tracking-widest leading-3.5">
+                    {lineupsReady && <p style={{ color: '#64748b' }}>{place}</p>}
+                    <p className="max-w-[110px] truncate" style={{ color: lineupsReady ? '#cfe8ff' : '#64748b' }} title={side === 'us' ? 'Us' : (data.job.opponent_label || 'Them')}>{side === 'us' ? 'Us' : (data.job.opponent_label || 'Them')}</p>
+                  </div>
+                  <p className="text-2xl font-black tabular-nums text-white">{state.score[side]}</p>
+                </div>
+              </div>
+            ))}
             <div className="text-sm whitespace-nowrap" style={{ color: '#cfe8ff' }}>
               {state.final ? <span className="font-bold" style={{ color: '#4ade80' }}>FINAL · {state.final.reason.replace(/_/g, ' ')}</span>
                 : state.upcoming ? <><span style={{ color: '#94a3b8' }}>{state.half ? `${state.half === 'top' ? 'Top' : 'Bot'} ${state.inning} complete · ` : ''}next up</span> <span className="font-bold">{state.upcoming.half === 'top' ? 'Top' : 'Bot'} {state.upcoming.inning}</span></>
